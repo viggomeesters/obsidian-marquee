@@ -17,7 +17,7 @@ const LAYOUT_DESC =
 const PROPS_DESC =
 	"One key: value per line, added as text to every new title note. For vault rules, for example type: note. Leave empty if you do not need it.";
 const LOOKUP_DESC =
-	"Adds Find cover, which searches the iTunes Search API (films, series, books, games) or AniList (anime) when you click it, and saves the image you pick in your vault. Off: Marquee never uses the network.";
+	"Adds Find cover, which searches the iTunes Search API (films, series, books, games) or AniList (anime) when you click it, and saves the image you pick in your vault. Off: Marquee never looks anything up; only a cover you set to a web address is loaded from there.";
 
 /**
  * Obsidian 1.13 and later render the tab from getSettingDefinitions(), which

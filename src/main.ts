@@ -18,6 +18,7 @@ import {
 	applyStatus,
 	CATEGORY_INFO,
 	dateKey,
+	fieldKey,
 	newTitlePath,
 	parseUri,
 	statusLabel,
@@ -122,7 +123,8 @@ export default class Marquee extends Plugin {
 	}
 
 	private titleOf(file: TFile): Title | null {
-		const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
+		// A note in a category's extra folder counts even without any properties.
+		const fm = this.app.metadataCache.getFileCache(file)?.frontmatter ?? (folderCategory(file.path, this.settings) ? {} : null);
 		if (!fm) return null;
 		const title = toTitle(
 			file.path,
@@ -296,7 +298,7 @@ export default class Marquee extends Plugin {
 			);
 			const there = this.app.vault.getAbstractFileByPath(path);
 			if (there instanceof TFile) return { file: there, created: false };
-			await this.ensureFolder(path.slice(0, path.lastIndexOf("/")));
+			await this.ensureFolder(path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 			const file = await this.app.vault.create(path, "");
 			await this.app.fileManager.processFrontMatter(file, (fm: Frontmatter) => {
 				for (const [key, value] of Object.entries(
@@ -318,12 +320,13 @@ export default class Marquee extends Plugin {
 
 	/** Saves a chosen cover next to the note (per the attachment settings) and links it. */
 	saveCover(title: Title, candidate: CoverCandidate): Promise<void> {
+		// Download first, outside the write queue, so a slow server never holds up other writes.
+		const download = downloadImage(candidate.url);
 		return this.report(
-			this.queue(async () => {
+			download.then(({ data, extension }) => this.queue(async () => {
 				const note = this.app.vault.getAbstractFileByPath(title.path);
 				if (!(note instanceof TFile))
 					throw new Error(`${title.path} no longer exists.`);
-				const { data, extension } = await downloadImage(candidate.url);
 				const path = await this.app.fileManager.getAvailablePathForAttachment(
 					`${note.basename}-cover.${extension}`,
 					note.path,
@@ -340,10 +343,10 @@ export default class Marquee extends Plugin {
 				await this.app.fileManager.processFrontMatter(
 					note,
 					(fm: Frontmatter) => {
-						fm.cover = `[[${link}]]`;
+						fm[fieldKey(fm, "cover")] = `[[${link}]]`;
 					},
 				);
-			}),
+			})),
 			`${title.title}: cover saved`,
 		);
 	}

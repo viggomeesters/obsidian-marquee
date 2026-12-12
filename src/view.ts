@@ -101,13 +101,19 @@ export class Cockpit {
 	setCategory(category: Category): void {
 		this.state.category = category;
 		this.render();
+		this.saveLayout();
+	}
+
+	/** The tab remembers its category and view across restarts. */
+	private saveLayout(): void {
+		if (!this.embedded) this.plugin.app.workspace.requestSaveLayout();
 	}
 
 	render(): void {
 		const root = this.root;
 		// Keep the search box focused across redraws.
-		const searching =
-			root.doc.activeElement?.classList.contains("mq-search") === true;
+		const active = root.doc.activeElement;
+		const searching = active !== null && root.contains(active) && active.classList.contains("mq-search");
 		root.empty();
 		root.addClass("mq-cockpit");
 		root.toggleClass("mq-embedded", this.embedded);
@@ -180,6 +186,7 @@ export class Cockpit {
 				button.addEventListener("click", () => {
 					this.state.view = v;
 					this.render();
+					this.saveLayout();
 				});
 			}
 		}

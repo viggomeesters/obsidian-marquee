@@ -231,3 +231,31 @@ test("settings repair and folder categories", () => {
 		type: "note",
 	});
 });
+
+test("reading and writing use the same alias; unrelated properties stay", () => {
+	const evergreen: Frontmatter = { status: "evergreen", reading_status: "read", finished_date: "2025-05-01" };
+	assert.equal(toTitle("b.md", evergreen, "book")?.status, "done");
+	applyFinish(evergreen, "2026-12-12", null);
+	assert.equal(evergreen.status, "evergreen");
+	assert.equal(evergreen.reading_status, "read");
+	assert.deepEqual(evergreen.finished_log, ["2025-05-01", "2026-12-12"]);
+	assert.equal(evergreen.finished_date, "2026-12-12");
+	assert.equal("finished" in evergreen, false);
+
+	const template: Frontmatter = { status: null, reading_status: "to-read", finished: null, finished_date: "2024-03-01" };
+	applyStatus(template, "active", "2026-12-12");
+	assert.equal(template.reading_status, "reading");
+	assert.equal(template.status, null);
+	applyFinish(template, "2026-12-12", null);
+	assert.deepEqual(template.finished_log, ["2024-03-01", "2026-12-12"]);
+	assert.equal(template.finished, null);
+
+	const flag: Frontmatter = { media: "game", completed: false };
+	applyFinish(flag, "2026-12-12", 4);
+	assert.equal(flag.completed, false);
+	assert.equal(flag.finished, "2026-12-12");
+});
+
+test("a Date from YAML keeps its local day", () => {
+	assert.equal(toTitle("x.md", { media: "film", finished: new Date(2026, 11, 12, 0, 30) })?.finished, "2026-12-12");
+});

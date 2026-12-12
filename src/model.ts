@@ -191,7 +191,7 @@ const DATE = /^(\d{4})-(\d{2})-(\d{2})/;
 /** YYYY-MM-DD from a date property (YAML may hand over a Date or a timestamp string); null otherwise. */
 export function toDateKey(value: unknown): string | null {
 	if (value instanceof Date && !Number.isNaN(value.getTime()))
-		return value.toISOString().slice(0, 10);
+		return dateKey(value);
 	if (typeof value !== "string") return null;
 	const match = DATE.exec(value.trim());
 	if (!match) return null;
@@ -207,12 +207,34 @@ export function dateKey(date: Date): string {
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-function first(fm: Frontmatter, names: readonly string[]): unknown {
-	for (const name of names) {
-		const value = fm[name];
-		if (value !== undefined && value !== null && value !== "") return value;
+type Field = keyof typeof FIELD_ALIASES;
+
+function empty(value: unknown): boolean {
+	return value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
+}
+
+/** Whether a value is something this field can use: a status Marquee understands, a real date, a rating. */
+function usable(field: Field, value: unknown): boolean {
+	if (empty(value)) return false;
+	switch (field) {
+		case "status":
+			return parseStatus(value) !== null;
+		case "started":
+		case "finished":
+			return toDateKey(value) !== null;
+		case "rating":
+			return rating(value) !== null;
+		case "year":
+			return wholeNumber(value) !== null;
+		default:
+			return text(value) !== "";
 	}
-	return undefined;
+}
+
+/** The value of the first alias that holds something usable for this field. */
+function first(fm: Frontmatter, field: Field): unknown {
+	const name = FIELD_ALIASES[field].find((n) => usable(field, fm[n]));
+	return name === undefined ? undefined : fm[name];
 }
 
 function text(value: unknown): string {
@@ -297,27 +319,27 @@ export function toTitle(
 ): Title | null {
 	const category = parseCategory(fm.media) ?? fallback;
 	if (!category) return null;
-	const finished = toDateKey(first(fm, FIELD_ALIASES.finished));
+	const finished = toDateKey(first(fm, "finished"));
 	const log = Array.isArray(fm.finished_log)
 		? fm.finished_log.map(toDateKey).filter((d): d is string => d !== null)
 		: [];
 	if (finished && !log.includes(finished)) log.push(finished);
 	log.sort();
-	const statusValue = first(fm, FIELD_ALIASES.status);
+	const statusValue = first(fm, "status");
 	const status = parseStatus(statusValue) ?? (finished ? "done" : "want");
-	const year = wholeNumber(first(fm, FIELD_ALIASES.year));
+	const year = wholeNumber(first(fm, "year"));
 	return {
 		path,
 		category,
-		title: text(first(fm, FIELD_ALIASES.title)) || nameAsTitle(path),
-		creator: text(first(fm, FIELD_ALIASES.creator)),
+		title: text(first(fm, "title")) || nameAsTitle(path),
+		creator: text(first(fm, "creator")),
 		year: year && year > 0 ? year : null,
 		status,
-		started: toDateKey(first(fm, FIELD_ALIASES.started)),
+		started: toDateKey(first(fm, "started")),
 		finished: log.length ? log[log.length - 1] : null,
 		finishedLog: log,
-		rating: rating(first(fm, FIELD_ALIASES.rating)),
-		cover: text(first(fm, FIELD_ALIASES.cover)) || null,
+		rating: rating(first(fm, "rating")),
+		cover: text(first(fm, "cover")) || null,
 		season: wholeNumber(fm.season),
 		episode: wholeNumber(fm.episode),
 		progress: text(fm.progress),
@@ -329,12 +351,11 @@ export function toTitle(
 // --- Writing ---
 
 /** The property that holds a field in this note: an existing alias, else Marquee's own name. */
-export function fieldKey(
-	fm: Frontmatter,
-	field: keyof typeof FIELD_ALIASES,
-): string {
+export function fieldKey(fm: Frontmatter, field: Field): string {
 	const names = FIELD_ALIASES[field];
-	return names.find((name) => name in fm) ?? names[0];
+	// Where Marquee read the value; else an empty placeholder the note already has;
+	// never a property that holds something else (status: evergreen).
+	return names.find((n) => usable(field, fm[n])) ?? names.find((n) => n in fm && empty(fm[n])) ?? names.find((n) => !(n in fm)) ?? names[0];
 }
 
 /** Writes a status in the note's own vocabulary where it has one (reading_status: read). */
@@ -397,7 +418,7 @@ export function applyNextEpisode(fm: Frontmatter, today: string): number {
 	const next = (wholeNumber(fm.episode) ?? 0) + 1;
 	fm.episode = next;
 	if (wholeNumber(fm.season) === null) fm.season = 1;
-	const status = parseStatus(first(fm, FIELD_ALIASES.status));
+	const status = parseStatus(first(fm, "status"));
 	if (status !== "active") applyStatus(fm, "active", today);
 	return next;
 }
