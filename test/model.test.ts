@@ -297,3 +297,10 @@ test("cover candidates: exact names first", async () => {
 	const ranked = rankCovers([c("Epic Odysseys 10-Movie Collection · Christopher Nolan · 2014"), c("Interstellar · Christopher Nolan · 2014"), c("Wikipedia · 2014 film by Christopher Nolan")], "Interstellar");
 	assert.deepEqual(ranked.map((r) => r.label.slice(0, 12)), ["Interstellar", "Wikipedia · ", "Epic Odyssey"]);
 });
+
+test("cover names: exact match ignores case and punctuation", async () => {
+	const { sameName } = await import("../src/model.ts");
+	assert.equal(sameName("Interstellar · Christopher Nolan · 2014", "interstellar"), true);
+	assert.equal(sameName("Ring of Fire (IMAX) · 2012", "Inception"), false);
+	assert.equal(sameName("Se7en", "Se7en"), true);
+});

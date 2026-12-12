@@ -729,15 +729,22 @@ export interface CoverCandidate {
 	thumb: string;
 	/** "Name · maker · year", or "Wikipedia · description" for an article found by its title. */
 	label: string;
+	/** Other images of the same item, tried in order when `url` or `thumb` does not load. */
+	fallbacks?: string[];
 }
 
 function plain(text: string): string {
 	return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
+/** Whether a candidate's label ("Name · maker · year") names exactly this title. */
+export function sameName(label: string, title: string): boolean {
+	return plain(label.split(" · ")[0]) === plain(title);
+}
+
 /** Candidates named exactly like the title (and Wikipedia articles, found by title) first; otherwise the services' order. */
 export function rankCovers(candidates: readonly CoverCandidate[], title: string): CoverCandidate[] {
 	const wanted = plain(title);
-	const exact = (c: CoverCandidate) => c.label.startsWith("Wikipedia · ") || plain(c.label.split(" · ")[0]) === wanted;
+	const exact = (c: CoverCandidate) => c.label.startsWith("Wikipedia · ") || sameName(c.label, wanted);
 	return [...candidates.filter(exact), ...candidates.filter((c) => !exact(c))];
 }

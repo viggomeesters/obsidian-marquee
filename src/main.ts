@@ -356,7 +356,7 @@ export default class Marquee extends Plugin {
 	/** Saves a chosen cover next to the note (per the attachment settings) and links it. */
 	saveCover(title: Title, candidate: CoverCandidate): Promise<void> {
 		// Download first, outside the write queue, so a slow server never holds up other writes.
-		const download = downloadImage(candidate.url);
+		const download = downloadImage([candidate.url, ...(candidate.fallbacks ?? [])]);
 		return this.report(
 			download.then(({ data, extension }) => this.queue(async () => {
 				const note = this.app.vault.getAbstractFileByPath(title.path);

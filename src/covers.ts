@@ -2,7 +2,7 @@
 // lookup turned on in the settings; nothing else in Marquee uses the network.
 // Sources: iTunes Search API, TVmaze, AniList, Steam, Wikipedia and YouTube thumbnails.
 import { requestUrl } from "obsidian";
-import { rankCovers, youtubeId, type Category } from "./model.ts";
+import { rankCovers, sameName, youtubeId, type Category } from "./model.ts";
 
 export type { CoverCandidate } from "./model.ts";
 import type { CoverCandidate } from "./model.ts";
@@ -109,6 +109,7 @@ async function tvmaze(title: string): Promise<CoverCandidate[]> {
 interface SteamItem {
 	id?: number;
 	name?: string;
+	tiny_image?: string;
 }
 
 /** Games from the Steam store search, with the portrait library image. */
@@ -120,7 +121,9 @@ async function steam(title: string): Promise<CoverCandidate[]> {
 		.filter((i) => typeof i.id === "number")
 		.map((i) => {
 			const base = `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${i.id}`;
-			return { url: `${base}/library_600x900_2x.jpg`, thumb: `${base}/library_600x900.jpg`, label: i.name ?? title };
+			// Not every Steam item has a portrait image (old games, demos, DLC): fall back to the store capsule.
+			const fallbacks = [`${base}/library_600x900.jpg`, `${base}/header.jpg`, i.tiny_image ?? ""].filter(Boolean);
+			return { url: `${base}/library_600x900_2x.jpg`, thumb: `${base}/library_600x900.jpg`, label: i.name ?? title, fallbacks };
 		});
 }
 
@@ -138,8 +141,10 @@ async function wikipedia(title: string): Promise<CoverCandidate[]> {
 			const thumb = isRecord(data.thumbnail) && typeof data.thumbnail.source === "string" ? data.thumbnail.source : url;
 			if (url) found.push({ url, thumb, label: `Wikipedia · ${description}` });
 			break;
-		} catch {
-			// No such article; try the next name.
+		} catch (error) {
+			// A missing article (404) means: try the next name. Anything else is a network problem.
+			if (isRecord(error) && error.status === 404) continue;
+			throw error;
 		}
 	}
 	return found;
@@ -192,7 +197,8 @@ async function lookup(
 		case "series":
 			return gather([() => tvmaze(title), () => itunes("series", title)]);
 		case "film":
-			return gather([() => itunes("film", title), () => wikipedia(title)]);
+			// iTunes lists many unrelated films for a title: keep only exact names.
+			return gather([async () => (await itunes("film", title)).filter((c) => sameName(c.label, title)), () => wikipedia(title)]);
 		case "game":
 			return steam(title);
 		case "book":
@@ -200,22 +206,19 @@ async function lookup(
 	}
 }
 
-/** The image bytes and a file extension from its content type. */
-export async function downloadImage(
-	url: string,
-): Promise<{ data: ArrayBuffer; extension: string }> {
-	const response = await requestUrl({ url });
-	const type = (
-		response.headers["content-type"] ??
-		response.headers["Content-Type"] ??
-		""
-	).toLowerCase();
-	const extension = type.includes("png")
-		? "png"
-		: type.includes("webp")
-			? "webp"
-			: "jpg";
-	if (!type.startsWith("image/"))
-		throw new Error(`Not an image (${type || "unknown type"})`);
-	return { data: response.arrayBuffer, extension };
+/** The image bytes and a file extension; tries each address in turn until one is an image. */
+export async function downloadImage(urls: string[]): Promise<{ data: ArrayBuffer; extension: string }> {
+	let last: unknown = new Error("No image address.");
+	for (const url of urls) {
+		try {
+			const response = await requestUrl({ url });
+			const type = (response.headers["content-type"] ?? response.headers["Content-Type"] ?? "").toLowerCase();
+			if (!type.startsWith("image/")) throw new Error(`Not an image (${type || "unknown type"})`);
+			const extension = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
+			return { data: response.arrayBuffer, extension };
+		} catch (error) {
+			last = error;
+		}
+	}
+	throw last instanceof Error ? last : new Error("Could not download the image.");
 }
