@@ -1,0 +1,10 @@
+{
+  "id": "marquee",
+  "name": "Marquee",
+  "version": "0.1.0",
+  "minAppVersion": "1.8.7",
+  "description": "An entertainment cockpit: series, films, anime, videos, games and books in a timeline, a shelf and a table, stored as plain Markdown notes.",
+  "author": "viggomeesters",
+  "authorUrl": "https://github.com/viggomeesters",
+  "isDesktopOnly": false
+}

@@ -1,0 +1,233 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+	folderCategory,
+	normalizeSettings,
+	parseProperties,
+} from "../src/config.ts";
+import {
+	applyFinish,
+	applyNextEpisode,
+	applyStatus,
+	filterRows,
+	initials,
+	newTitlePath,
+	parseEmbed,
+	parseUri,
+	progressText,
+	shelf,
+	shortDate,
+	slugify,
+	sortRows,
+	timeline,
+	toTitle,
+	youtubeId,
+	type Frontmatter,
+} from "../src/model.ts";
+
+test("a note with media is a title; one without is not", () => {
+	assert.equal(toTitle("a.md", { title: "Dune" }), null);
+	const t = toTitle("Films/dune.md", {
+		media: "movie",
+		title: "Dune",
+		director: "Denis Villeneuve",
+		rating: 4,
+	});
+	assert.equal(t?.category, "film");
+	assert.equal(t?.creator, "Denis Villeneuve");
+	assert.equal(t?.status, "want");
+	assert.equal(t?.rating, 4);
+});
+
+test("existing book notes read through aliases and a folder category", () => {
+	const fm = {
+		title: "Reaper",
+		author: "Will Wight",
+		reading_status: "read",
+		finished_date: "2026-09-01",
+		cover: "../covers/r.png",
+	};
+	const t = toTitle("books/r.md", fm, "book");
+	assert.equal(t?.category, "book");
+	assert.equal(t?.status, "done");
+	assert.equal(t?.finished, "2026-09-01");
+	assert.equal(t?.creator, "Will Wight");
+	assert.equal(t?.cover, "../covers/r.png");
+	assert.equal(
+		toTitle("books/x.md", { reading_status: "to-read" }, "book")?.status,
+		"want",
+	);
+});
+
+test("a finished date without a status means done; a title falls back to the file name", () => {
+	const t = toTitle("Anime/20261212-dr-stone/20261212-dr-stone.md", {
+		media: "anime",
+		finished: "2026-12-10",
+	});
+	assert.equal(t?.status, "done");
+	assert.equal(t?.title, "dr stone");
+});
+
+test("finishing twice keeps both dates", () => {
+	const fm: Frontmatter = {
+		media: "film",
+		status: "done",
+		finished: "2025-03-10",
+	};
+	applyFinish(fm, "2026-12-01", 5);
+	assert.deepEqual(fm.finished_log, ["2025-03-10", "2026-12-01"]);
+	assert.equal(fm.finished, "2026-12-01");
+	assert.equal(fm.rating, 5);
+	const t = toTitle("x.md", fm);
+	assert.equal(
+		timeline(t ? [t] : []).years.flatMap((y) => y.entries).length,
+		2,
+	);
+});
+
+test("finishing a book writes its own vocabulary", () => {
+	const fm: Frontmatter = { reading_status: "reading", finished_date: null };
+	applyFinish(fm, "2026-12-12", null);
+	assert.equal(fm.reading_status, "read");
+	assert.equal(fm.finished_date, "2026-12-12");
+	assert.equal("status" in fm, false);
+	assert.equal("rating" in fm, false);
+});
+
+test("starting sets started once; next episode starts a title", () => {
+	const fm: Frontmatter = { media: "series", status: "want" };
+	assert.equal(applyNextEpisode(fm, "2026-12-12"), 1);
+	assert.equal(fm.status, "active");
+	assert.equal(fm.started, "2026-12-12");
+	assert.equal(fm.season, 1);
+	applyStatus(fm, "active", "2026-12-20");
+	assert.equal(fm.started, "2026-12-12");
+	assert.equal(applyNextEpisode(fm, "2026-12-13"), 2);
+});
+
+test("timeline: newest first, grouped by year, undated done titles apart", () => {
+	const titles = [
+		toTitle("a.md", { media: "book", title: "A", finished: "2026-11-20" }),
+		toTitle("b.md", { media: "book", title: "B", finished: "2026-12-10" }),
+		toTitle("c.md", { media: "book", title: "C", finished: "2025-01-02" }),
+		toTitle("d.md", { media: "book", title: "D", status: "read" }),
+		toTitle("e.md", { media: "book", title: "E", status: "reading" }),
+	].filter((t) => t !== null);
+	const { years, undated } = timeline(titles);
+	assert.deepEqual(
+		years.map((y) => y.year),
+		["2026", "2025"],
+	);
+	assert.deepEqual(
+		years[0].entries.map((e) => e.title.title),
+		["B", "A"],
+	);
+	assert.deepEqual(
+		undated.map((t) => t.title),
+		["D"],
+	);
+	assert.equal(shortDate("2026-12-10"), "10 Dec");
+});
+
+test("shelf groups by status, active first", () => {
+	const titles = [
+		toTitle("a.md", { media: "anime", title: "A", status: "want" }),
+		toTitle("b.md", { media: "anime", title: "B", status: "watching" }),
+		toTitle("c.md", { media: "anime", title: "C", status: "on-hold" }),
+	].filter((t) => t !== null);
+	assert.deepEqual(
+		shelf(titles).map((g) => g.status),
+		["active", "want", "paused"],
+	);
+});
+
+test("table: sort keeps empty values last, filter matches every word", () => {
+	const titles = [
+		toTitle("a.md", { media: "film", title: "Alpha", rating: 3 }),
+		toTitle("b.md", { media: "film", title: "Beta" }),
+		toTitle("c.md", {
+			media: "film",
+			title: "Gamma",
+			rating: 5,
+			platform: "Netflix",
+		}),
+	].filter((t) => t !== null);
+	assert.deepEqual(
+		sortRows(titles, "rating", true).map((t) => t.title),
+		["Gamma", "Alpha", "Beta"],
+	);
+	assert.deepEqual(
+		sortRows(titles, "rating", false).map((t) => t.title),
+		["Alpha", "Gamma", "Beta"],
+	);
+	assert.deepEqual(
+		filterRows(titles, "gam netf", "all").map((t) => t.title),
+		["Gamma"],
+	);
+	assert.deepEqual(filterRows(titles, "", "done").length, 0);
+});
+
+test("paths, slugs and placeholders", () => {
+	assert.equal(slugify("Dr. Stone: New World"), "dr-stone-new-world");
+	assert.equal(slugify("Amélie"), "amelie");
+	assert.equal(slugify("!!!"), "untitled");
+	assert.equal(
+		newTitlePath("dossiers/anime/", "Dr. Stone", "2026-12-12", "package"),
+		"dossiers/anime/20261212-dr-stone/20261212-dr-stone.md",
+	);
+	assert.equal(newTitlePath("", "Dune", "2026-12-12", "flat"), "dune.md");
+	assert.equal(initials("Dr. Stone"), "DS");
+	assert.equal(initials("1917"), "1");
+	assert.equal(
+		progressText({
+			...toTitle("a.md", { media: "series", season: 2, episode: 5 })!,
+		}),
+		"S2 · E5",
+	);
+});
+
+test("youtube ids from common links", () => {
+	assert.equal(
+		youtubeId("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10"),
+		"dQw4w9WgXcQ",
+	);
+	assert.equal(youtubeId("https://youtu.be/dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+	assert.equal(youtubeId("https://example.com"), null);
+});
+
+test("embed options and URI", () => {
+	assert.deepEqual(parseEmbed("category: anime\nview: timeline\nlimit: 5"), {
+		category: "anime",
+		view: "timeline",
+		limit: 5,
+	});
+	assert.deepEqual(parseEmbed("view: nope"), {
+		category: null,
+		view: null,
+		limit: null,
+	});
+	assert.deepEqual(parseUri({}), { kind: "open", category: null });
+	assert.equal(parseUri({ title: "Dune" }).kind, "error");
+	const add = parseUri({ title: " Dune ", media: "movie", status: "watched" });
+	assert.deepEqual(add, {
+		kind: "add",
+		add: { title: "Dune", category: "film", status: "done", creator: "" },
+	});
+});
+
+test("settings repair and folder categories", () => {
+	const s = normalizeSettings({
+		layout: "package",
+		categories: { book: { extraFolders: ["/books/lib/", 3] } },
+		coverLookup: "yes",
+	});
+	assert.equal(s.layout, "package");
+	assert.equal(s.coverLookup, false);
+	assert.deepEqual(s.categories.book.extraFolders, ["books/lib"]);
+	assert.equal(s.categories.film.folder, "Marquee/Films");
+	assert.equal(folderCategory("books/lib/x.md", s), "book");
+	assert.equal(folderCategory("books/libx.md", s), null);
+	assert.deepEqual(parseProperties("type: note\nbad line\nx:"), {
+		type: "note",
+	});
+});

@@ -1,0 +1,640 @@
+/* Marquee. All classes start with mq-; colours come from the theme.
+ * The timeline is the quiet centre: a thin rail, a date, a large cover with a
+ * soft shadow, and a serif title with its maker underneath. */
+
+.mq-cockpit {
+	--mq-serif: ui-serif, "New York", "Iowan Old Style", Charter, Georgia, serif;
+	--mq-rail: var(--background-modifier-border);
+	--mq-gap: var(--size-4-4);
+	padding: var(--size-4-4) var(--size-4-6) var(--size-4-12);
+	max-width: 980px;
+	margin: 0 auto;
+}
+
+.mq-cockpit.mq-embedded {
+	padding: var(--size-4-2) 0;
+	max-width: none;
+}
+
+.mq-muted {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+/* --- Header --- */
+
+.mq-header {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+	margin-bottom: var(--size-4-6);
+}
+
+.mq-categories {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+
+.mq-cockpit button.mq-category {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	height: auto;
+	padding: var(--size-4-2) var(--size-4-3);
+	border-radius: 999px;
+	background: var(--background-secondary);
+	color: var(--text-muted);
+	box-shadow: none;
+	border: 1px solid transparent;
+	font-weight: var(--font-medium);
+}
+
+.mq-cockpit button.mq-category:hover {
+	color: var(--text-normal);
+	background: var(--background-modifier-hover);
+}
+
+.mq-cockpit button.mq-category.is-active {
+	color: var(--text-normal);
+	background: var(--background-primary-alt);
+	border-color: var(--background-modifier-border-hover);
+}
+
+.mq-category-icon {
+	display: inline-flex;
+}
+
+.mq-category-icon svg {
+	width: var(--icon-s);
+	height: var(--icon-s);
+}
+
+.mq-count {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+}
+
+.mq-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+}
+
+.mq-views {
+	display: inline-flex;
+	padding: 2px;
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+}
+
+.mq-cockpit button.mq-view-button {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	height: auto;
+	padding: var(--size-4-1) var(--size-4-3);
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.mq-cockpit button.mq-view-button.is-active {
+	background: var(--background-primary);
+	color: var(--text-normal);
+	box-shadow: var(--shadow-s);
+}
+
+.mq-view-button svg,
+.mq-add svg {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
+
+.mq-cockpit button.mq-add {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.mq-section-label {
+	display: flex;
+	align-items: baseline;
+	gap: var(--size-4-2);
+	margin: var(--size-4-6) 0 var(--size-4-3);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
+.mq-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--size-4-3);
+	padding: var(--size-4-8) 0;
+	color: var(--text-muted);
+}
+
+/* --- Covers --- */
+
+.mq-cover {
+	position: relative;
+	flex: none;
+	aspect-ratio: 2 / 3;
+	overflow: hidden;
+	border-radius: var(--radius-s);
+	background: var(--background-secondary);
+	cursor: var(--cursor-link);
+}
+
+.mq-cover img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.mq-cover-video {
+	aspect-ratio: 16 / 9;
+}
+
+.mq-cover-large {
+	width: 128px;
+	box-shadow:
+		0 14px 28px rgba(0, 0, 0, 0.32),
+		0 4px 8px rgba(0, 0, 0, 0.22);
+}
+
+.mq-cover-large.mq-cover-video {
+	width: 192px;
+}
+
+.mq-cover-medium {
+	width: 100%;
+	box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+}
+
+.mq-cover-small {
+	width: 34px;
+	border-radius: 3px;
+}
+
+.mq-cover-small.mq-cover-video {
+	width: 52px;
+}
+
+.mq-cover.is-placeholder {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding: 10% 9%;
+	background: linear-gradient(
+		160deg,
+		hsl(var(--mq-hue, 220), 32%, 34%),
+		hsl(calc(var(--mq-hue, 220) + 40), 38%, 16%)
+	);
+	color: rgba(255, 255, 255, 0.92);
+}
+
+.mq-cover-initials {
+	font-family: var(--mq-serif);
+	font-size: 2.1em;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.mq-cover-small .mq-cover-initials {
+	margin: auto;
+	font-size: 0.8em;
+}
+
+.mq-cover-small.is-placeholder {
+	padding: 0;
+}
+
+.mq-cover-name {
+	font-family: var(--mq-serif);
+	font-size: 0.78em;
+	line-height: 1.2;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-line-clamp: 4;
+	-webkit-box-orient: vertical;
+}
+
+/* --- Now --- */
+
+.mq-now {
+	margin-bottom: var(--size-4-6);
+}
+
+.mq-now .mq-section-label {
+	margin-top: 0;
+}
+
+.mq-now-strip {
+	display: flex;
+	gap: var(--size-4-3);
+	overflow-x: auto;
+	padding-bottom: var(--size-4-2);
+}
+
+.mq-now-card {
+	display: flex;
+	gap: var(--size-4-3);
+	flex: none;
+	width: 260px;
+	padding: var(--size-4-3);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+}
+
+.mq-now-card .mq-cover-small {
+	width: 52px;
+}
+
+.mq-now-card .mq-cover-small.mq-cover-video {
+	width: 80px;
+}
+
+.mq-now-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.mq-now-title {
+	font-weight: var(--font-semibold);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mq-now-actions {
+	display: flex;
+	gap: var(--size-4-1);
+	margin-top: auto;
+	padding-top: var(--size-4-1);
+}
+
+.mq-cockpit button.mq-chip {
+	height: auto;
+	padding: 2px var(--size-4-2);
+	border-radius: 999px;
+	font-size: var(--font-ui-smaller);
+}
+
+/* --- Timeline --- */
+
+.mq-cockpit .mq-display {
+	margin: 0 0 var(--size-4-6);
+	color: var(--text-normal);
+	font-family: var(--mq-serif);
+	font-size: 2.4em;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+}
+
+.mq-year {
+	margin: var(--size-4-8) 0 var(--size-4-4) 0;
+	color: var(--text-faint);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.08em;
+}
+
+.mq-rail {
+	position: relative;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+/* The rail runs through the dot column, from the first dot to the last. */
+.mq-rail::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 97px;
+	width: 2px;
+	border-radius: 1px;
+	background: var(--mq-rail);
+}
+
+.mq-entry {
+	position: relative;
+	display: grid;
+	grid-template-columns: 70px 24px auto 1fr;
+	align-items: center;
+	column-gap: var(--size-4-4);
+	padding: var(--size-4-5) 0;
+}
+
+.mq-entry-date {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+	text-align: right;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.mq-entry-dot {
+	justify-self: center;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: var(--text-faint);
+	box-shadow: 0 0 0 4px var(--background-primary);
+	position: relative;
+}
+
+.mq-entry-text {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-1);
+	min-width: 0;
+	padding-left: var(--size-4-2);
+}
+
+.mq-cockpit a.mq-entry-title {
+	color: var(--text-normal);
+	font-family: var(--mq-serif);
+	font-size: 1.45em;
+	font-weight: 800;
+	line-height: 1.2;
+	text-decoration: none;
+}
+
+.mq-cockpit a.mq-entry-title:hover {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+}
+
+.mq-entry-creator {
+	color: var(--text-normal);
+	font-size: var(--font-ui-medium);
+}
+
+.mq-entry-meta {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	min-height: 1em;
+}
+
+.mq-rating {
+	color: var(--color-yellow);
+	letter-spacing: 1px;
+	font-size: var(--font-ui-small);
+}
+
+.mq-badge {
+	padding: 0 var(--size-4-2);
+	border-radius: 999px;
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.mq-cockpit button.mq-more {
+	align-self: flex-start;
+	padding: var(--size-2-1) 0;
+	color: var(--text-faint);
+}
+
+.mq-undated {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: var(--size-4-2) var(--size-4-4);
+}
+
+.mq-undated-item {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	min-width: 0;
+}
+
+.mq-undated-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--text-muted);
+}
+
+/* --- Shelf --- */
+
+.mq-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+	gap: var(--size-4-6) var(--size-4-4);
+}
+
+.mq-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	min-width: 0;
+}
+
+.mq-card-text {
+	min-width: 0;
+}
+
+.mq-card-title {
+	font-family: var(--mq-serif);
+	font-weight: 700;
+	line-height: 1.25;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+}
+
+.mq-card-sub {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+
+.mq-card .mq-more {
+	position: absolute;
+	top: var(--size-4-1);
+	right: var(--size-4-1);
+	opacity: 0;
+	background: var(--background-primary);
+	border-radius: 50%;
+}
+
+.mq-card:hover .mq-more,
+.mq-card .mq-more:focus-visible {
+	opacity: 1;
+}
+
+/* --- Table --- */
+
+.mq-table-tools {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-3);
+}
+
+.mq-search {
+	flex: 1;
+	min-width: 0;
+}
+
+.mq-table-scroll {
+	overflow-x: auto;
+}
+
+.mq-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--font-ui-small);
+}
+
+.mq-table th,
+.mq-table td {
+	padding: var(--size-4-2) var(--size-4-2);
+	border-bottom: 1px solid var(--background-modifier-border);
+	text-align: left;
+	white-space: nowrap;
+	vertical-align: middle;
+}
+
+.mq-table tbody tr:hover {
+	background: var(--background-modifier-hover);
+}
+
+.mq-cockpit button.mq-sort {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-1);
+	height: auto;
+	padding: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+}
+
+.mq-sort-icon svg {
+	width: 12px;
+	height: 12px;
+}
+
+.mq-table td.mq-col-title {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	white-space: normal;
+	min-width: 220px;
+}
+
+.mq-table td.mq-col-title a {
+	color: var(--text-normal);
+	font-weight: var(--font-medium);
+	text-decoration: none;
+}
+
+.mq-status-select {
+	font-size: var(--font-ui-smaller);
+}
+
+/* --- Modals --- */
+
+.mq-stars-input {
+	display: flex;
+	gap: 2px;
+}
+
+.mq-star.is-on {
+	color: var(--color-yellow);
+}
+
+.mq-star.is-on svg {
+	fill: currentColor;
+}
+
+.mq-star.is-off {
+	color: var(--text-faint);
+}
+
+.mq-cover-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+	gap: var(--size-4-3);
+	margin-top: var(--size-4-3);
+}
+
+.mq-modal button.mq-cover-option {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-1);
+	height: auto;
+	padding: var(--size-4-1);
+	background: none;
+	box-shadow: none;
+	text-align: left;
+}
+
+.mq-cover-option img {
+	width: 100%;
+	aspect-ratio: 2 / 3;
+	object-fit: cover;
+	border-radius: var(--radius-s);
+}
+
+.mq-cover-option-label {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	white-space: normal;
+}
+
+/* --- Narrow panes and phones --- */
+
+@media (max-width: 600px) {
+	.mq-cockpit {
+		padding: var(--size-4-3);
+	}
+
+	.mq-entry {
+		grid-template-columns: 52px 18px auto 1fr;
+		column-gap: var(--size-4-2);
+	}
+
+	.mq-rail::before {
+		left: 68px;
+	}
+
+	.mq-cover-large {
+		width: 92px;
+	}
+
+	.mq-cockpit a.mq-entry-title {
+		font-size: 1.15em;
+	}
+
+	.mq-cockpit .mq-display {
+		font-size: 1.9em;
+	}
+}
+
+.mq-table .mq-cover-small {
+	width: 26px;
+}
