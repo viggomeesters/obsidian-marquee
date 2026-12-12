@@ -202,6 +202,11 @@ export function toDateKey(value: unknown): string | null {
 	return `${y}-${m}-${d}`;
 }
 
+/** HH:MM */
+export function clockTime(date: Date): string {
+	return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
 export function dateKey(date: Date): string {
 	const pad = (n: number) => String(n).padStart(2, "0");
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

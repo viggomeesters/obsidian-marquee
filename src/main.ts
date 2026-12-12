@@ -1,4 +1,7 @@
 import {
+	FileSystemAdapter,
+	getFrontMatterInfo,
+	parseYaml,
 	normalizePath,
 	Notice,
 	Plugin,
@@ -17,6 +20,7 @@ import {
 	applyNextEpisode,
 	applyStatus,
 	CATEGORY_INFO,
+	clockTime,
 	dateKey,
 	fieldKey,
 	newTitlePath,
@@ -30,6 +34,7 @@ import {
 	type UriAdd,
 } from "./model.ts";
 import { AddTitleModal } from "./modals.ts";
+import { fillTemplate, type TemplateValues } from "./template.ts";
 import { MarqueeSettingTab } from "./settings.ts";
 import { COCKPIT_VIEW, CockpitBlock, CockpitView } from "./view.ts";
 
@@ -299,12 +304,27 @@ export default class Marquee extends Plugin {
 			const there = this.app.vault.getAbstractFileByPath(path);
 			if (there instanceof TFile) return { file: there, created: false };
 			await this.ensureFolder(path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
-			const file = await this.app.vault.create(path, "");
+			const folderOfNote = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+			const parent = this.settings.layout === "package" && folderOfNote.includes("/") ? folderOfNote.slice(0, folderOfNote.lastIndexOf("/")) : folderOfNote;
+			const template = await this.readTemplate();
+			const content =
+				template === null
+					? ""
+					: this.fillChecked(template, {
+							date: today,
+							time: clockTime(new Date()),
+							title: add.title,
+							media: add.category,
+							category: CATEGORY_INFO[add.category].label,
+							creator: add.creator,
+							folder: folderOfNote,
+							folderUrl: this.folderUrl(folderOfNote),
+							parent,
+							parentName: parent.split("/").pop() ?? "",
+						});
+			const file = await this.app.vault.create(path, content);
 			await this.app.fileManager.processFrontMatter(file, (fm: Frontmatter) => {
-				for (const [key, value] of Object.entries(
-					this.settings.extraProperties,
-				))
-					fm[key] = value;
+				for (const [key, value] of Object.entries(this.settings.extraProperties)) if (!(key in fm)) fm[key] = value;
 				fm.media = add.category;
 				fm.title = add.title;
 				if (add.creator) fm.creator = add.creator;
@@ -349,6 +369,38 @@ export default class Marquee extends Plugin {
 			})),
 			`${title.title}: cover saved`,
 		);
+	}
+
+	/** The template's text, or null when none is set or it is missing (with a notice). */
+	private async readTemplate(): Promise<string | null> {
+		const path = this.settings.template;
+		if (!path) return null;
+		const file = this.app.vault.getAbstractFileByPath(normalizePath(/\.md$/i.test(path) ? path : `${path}.md`));
+		if (file instanceof TFile) return this.app.vault.cachedRead(file);
+		new Notice(`Marquee: template "${path}" not found; created a plain note.`);
+		return null;
+	}
+
+	/** The filled template; throws before anything is written when its properties are not valid YAML. */
+	private fillChecked(template: string, values: TemplateValues): string {
+		const text = fillTemplate(template, values);
+		const info = getFrontMatterInfo(text);
+		if (info.exists) {
+			try {
+				parseYaml(info.frontmatter);
+			} catch (error) {
+				throw new Error(`the template's properties are not valid YAML after filling in (${String(error)}).`);
+			}
+		}
+		return text;
+	}
+
+	/** A file:// address of a vault folder on desktop, for "open in Finder" links; empty on mobile. */
+	private folderUrl(folder: string): string {
+		const adapter = this.app.vault.adapter;
+		if (!(adapter instanceof FileSystemAdapter)) return "";
+		const full = `${adapter.getBasePath()}/${folder}`.replace(/\/+$/, "");
+		return `file://${encodeURI(full.startsWith("/") ? full : `/${full}`)}`;
 	}
 
 	private async ensureFolder(folder: string): Promise<void> {

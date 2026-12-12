@@ -88,6 +88,7 @@ For phone shortcuts and launchers:
 - **Existing notes**: folders whose notes count as a category even without `media`, such as an existing book collection.
 - **Note layout**: *Flat* (`Films/dune.md`) or *Package* (`Films/20261212-dune/20261212-dune.md`, a folder per title).
 - **Properties for new notes**: extra `key: value` lines for your vault's own rules, such as `type: note`.
+- **Template for new notes**: a note whose properties and text are copied into every new title before Marquee adds its own properties. Placeholders: `{{date}}`, `{{time}}`, `{{title}}`, `{{media}}`, `{{category}}`, `{{creator}}`, `{{folder}}` (the note's folder), `{{folderUrl}}` (a `file://` link to it on desktop), `{{parent}}` and `{{parentName}}` (the category folder, one level up in the package layout). In the properties a value stays valid YAML. A missing template gives a plain note and a notice.
 - **Default view** and **Online cover lookup**.
 
 ## Privacy and access

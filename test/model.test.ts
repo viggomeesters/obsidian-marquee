@@ -259,3 +259,24 @@ test("reading and writing use the same alias; unrelated properties stay", () => 
 test("a Date from YAML keeps its local day", () => {
 	assert.equal(toTitle("x.md", { media: "film", finished: new Date(2026, 11, 12, 0, 30) })?.finished, "2026-12-12");
 });
+
+test("templates: placeholders filled, YAML-safe in properties, plain in text", async () => {
+	const { fillTemplate } = await import("../src/template.ts");
+	const values = {
+		date: "2026-12-12",
+		time: "20:40",
+		title: 'Dr. Stone: "New" World',
+		media: "anime",
+		category: "Anime",
+		creator: "",
+		folder: "dossiers/anime/20261212-dr-stone",
+		folderUrl: "file:///v/dossiers/anime/20261212-dr-stone",
+		parent: "dossiers/anime",
+		parentName: "anime",
+	};
+	const out = fillTemplate('---\ncreated: {{date}}\nsource: {{folder}}\nname: {{title}}\nq: "{{title}}"\nkeep: {{unknown}}\n---\n# {{title}}\n- [[{{parent}}/{{parentName}}|Back]]\n', values);
+	assert.equal(
+		out,
+		'---\ncreated: 2026-12-12\nsource: dossiers/anime/20261212-dr-stone\nname: "Dr. Stone: \\"New\\" World"\nq: "Dr. Stone: \\"New\\" World"\nkeep: {{unknown}}\n---\n# Dr. Stone: "New" World\n- [[dossiers/anime/anime|Back]]\n',
+	);
+});

@@ -16,6 +16,8 @@ const LAYOUT_DESC =
 	"Flat: Films/dune.md. Package: Films/20261212-dune/20261212-dune.md, a folder per title for its cover and notes.";
 const PROPS_DESC =
 	"One key: value per line, added as text to every new title note. For vault rules, for example type: note. Leave empty if you do not need it.";
+const TEMPLATE_DESC =
+	"A note copied into every new title, properties and text, before Marquee adds its own properties. Placeholders: {{date}}, {{time}}, {{title}}, {{media}}, {{category}}, {{creator}}, {{folder}}, {{folderUrl}}, {{parent}}, {{parentName}}. Leave empty for a plain note.";
 const LOOKUP_DESC =
 	"Adds Find cover, which searches the iTunes Search API (films, series, books, games) or AniList (anime) when you click it, and saves the image you pick in your vault. Off: Marquee never looks anything up; only a cover you set to a web address is loaded from there.";
 
@@ -65,6 +67,7 @@ export class MarqueeSettingTab extends PluginSettingTab {
 						desc: PROPS_DESC,
 						render: (s) => this.propertiesRow(s),
 					},
+					{ name: "Template for new notes", desc: TEMPLATE_DESC, render: (s) => this.templateRow(s) },
 				],
 			},
 			{
@@ -105,6 +108,7 @@ export class MarqueeSettingTab extends PluginSettingTab {
 		this.propertiesRow(
 			new Setting(el).setName("Properties for new notes").setDesc(PROPS_DESC),
 		);
+		this.templateRow(new Setting(el).setName("Template for new notes").setDesc(TEMPLATE_DESC));
 		new Setting(el).setName("Cockpit").setHeading();
 		this.viewRow(new Setting(el).setName("Default view"));
 		this.lookupRow(
@@ -175,6 +179,18 @@ export class MarqueeSettingTab extends PluginSettingTab {
 				)
 				.onChange(async (value) => {
 					settings.extraProperties = parseProperties(value);
+					await this.plugin.saveSettings();
+				}),
+		);
+	}
+
+	private templateRow(s: Setting): void {
+		s.addText((text) =>
+			text
+				.setPlaceholder("templates/title.md")
+				.setValue(this.plugin.settings.template)
+				.onChange(async (value) => {
+					this.plugin.settings.template = cleanFolder(value);
 					await this.plugin.saveSettings();
 				}),
 		);
