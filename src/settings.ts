@@ -19,7 +19,7 @@ const PROPS_DESC =
 const TEMPLATE_DESC =
 	"A note copied into every new title, properties and text, before Marquee adds its own properties. Placeholders: {{date}}, {{time}}, {{title}}, {{media}}, {{category}}, {{creator}}, {{folder}}, {{folderUrl}}, {{parent}}, {{parentName}}. Leave empty for a plain note.";
 const LOOKUP_DESC =
-	"Adds Find cover, which searches the iTunes Search API (films, series, books, games) or AniList (anime) when you click it, and saves the image you pick in your vault. Off: Marquee never looks anything up; only a cover you set to a web address is loaded from there.";
+	"Adds Find cover, which searches iTunes, TVmaze, AniList, Steam or Wikipedia (depending on the category) when you click it, and saves the image you pick in your vault. Off: Marquee never looks anything up; only a cover you set to a web address is loaded from there.";
 
 /**
  * Obsidian 1.13 and later render the tab from getSettingDefinitions(), which

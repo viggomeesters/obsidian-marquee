@@ -719,3 +719,25 @@ export function parseUri(
 		},
 	};
 }
+
+// --- Cover candidates ---
+
+export interface CoverCandidate {
+	/** The full-size image. */
+	url: string;
+	/** A smaller image for the picker. */
+	thumb: string;
+	/** "Name · maker · year", or "Wikipedia · description" for an article found by its title. */
+	label: string;
+}
+
+function plain(text: string): string {
+	return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+/** Candidates named exactly like the title (and Wikipedia articles, found by title) first; otherwise the services' order. */
+export function rankCovers(candidates: readonly CoverCandidate[], title: string): CoverCandidate[] {
+	const wanted = plain(title);
+	const exact = (c: CoverCandidate) => c.label.startsWith("Wikipedia · ") || plain(c.label.split(" · ")[0]) === wanted;
+	return [...candidates.filter(exact), ...candidates.filter((c) => !exact(c))];
+}

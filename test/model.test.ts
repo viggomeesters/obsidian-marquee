@@ -290,3 +290,10 @@ test("templates: values fill in after parsing, so no title can break the YAML", 
 	assert.throws(() => fillTemplate("---\na: [\n---\n", values, parse));
 	assert.deepEqual(fillTemplate("no properties {{title}}", values, parse), { properties: {}, body: `no properties ${values.title}` });
 });
+
+test("cover candidates: exact names first", async () => {
+	const { rankCovers } = await import("../src/model.ts");
+	const c = (label: string) => ({ url: label, thumb: label, label });
+	const ranked = rankCovers([c("Epic Odysseys 10-Movie Collection · Christopher Nolan · 2014"), c("Interstellar · Christopher Nolan · 2014"), c("Wikipedia · 2014 film by Christopher Nolan")], "Interstellar");
+	assert.deepEqual(ranked.map((r) => r.label.slice(0, 12)), ["Interstellar", "Wikipedia · ", "Epic Odyssey"]);
+});
