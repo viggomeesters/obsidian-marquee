@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- The cockpit: categories for series, films, anime, videos, games and books, each with a timeline, a shelf and a table, and a strip of what you are in the middle of.
+- Quick actions: add a title, change its status, finish it with a date and rating, next episode; a command, a ribbon icon and `obsidian://marquee` links.
+- A `marquee` code block to show the cockpit, or one category and view, in a note.
+- Reading existing notes through common property names (`author`, `reading_status`, `finished_date`) and extra folders per category.
+- Optional online cover lookup (iTunes Search API, AniList, YouTube thumbnails), off by default and only on click.

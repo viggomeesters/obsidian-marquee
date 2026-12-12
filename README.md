@@ -1,3 +1,120 @@
 # Marquee
 
-An entertainment cockpit for Obsidian.
+An entertainment cockpit for Obsidian. Series, films, anime, videos, games and books in one place, each with a calm timeline of what you finished, a shelf of covers and a sortable table. Every title is a plain Markdown note you own.
+
+![The timeline in a dark theme: a thin rail with dates, large covers and serif titles with their author underneath](docs/images/timeline-dark.png)
+
+> Version 0.1.0, not released yet. Tested on desktop (macOS). Screenshots use made-up titles and generated covers.
+
+## What it does
+
+- **One cockpit, six categories.** Series, Films, Anime, Videos, Games and Books as buttons at the top, each with its count. Turn off what you do not use.
+- **Timeline.** Everything you finished, newest first, grouped by year: the date on a thin rail, a large cover with a soft shadow, the title in a bold serif and the maker underneath. A rewatch shows up twice.
+- **Shelf.** Covers grouped by status: up next, paused, done and dropped.
+- **Table.** A small database: sort by any column, filter by text and status, change a status in place.
+- **Now watching.** What you are in the middle of sits on top, with **+1 episode** and **Finish** one tap away.
+- **Quick actions.** Add a title, change its status, finish it with a date and a rating of one to five stars, or move one episode on. Right-click any title (or use **⋯**) for the menu.
+- **Your notes, your properties.** One note per title. Marquee reads common property names from other plugins and imports, such as `author`, `reading_status` and `finished_date`, and writes back in the note's own vocabulary.
+- **Offline by default.** Covers are images in your vault. Online cover lookup is off until you turn it on (see *Privacy and access*).
+
+<table>
+<tr>
+<td><img src="docs/images/shelf-dark.png" alt="The shelf: covers grouped by watching, want to watch, paused and watched"></td>
+<td><img src="docs/images/timeline-light.png" alt="The anime timeline in a light theme, with the title being watched on top"></td>
+</tr>
+</table>
+
+![The table: films with their creator, year, status, finished date and rating, sortable by column](docs/images/table-dark.png)
+
+## Use
+
+Click the clapperboard in the ribbon, or run **Marquee: Open cockpit**. Pick a category, then a view. **Add** (or **Marquee: Add title**) opens a short form: title, category, creator and status.
+
+A title note looks like this:
+
+```yaml
+---
+media: anime
+title: Moss & Iron
+creator: Studio Hane
+status: done
+added: 2026-11-15
+started: 2026-11-16
+finished: 2026-12-05
+rating: 5
+season: 2
+episode: 12
+cover: "[[moss-and-iron-cover.png]]"
+---
+```
+
+| Property | Meaning |
+| --- | --- |
+| `media` | `series`, `film`, `anime`, `video`, `game` or `book`. A note with this property is a title, wherever it lives. |
+| `status` | `want`, `active`, `paused`, `done` or `dropped`. Words like `watching`, `to-read`, `read`, `on-hold` and `completed` are understood too. |
+| `started`, `finished` | Dates as `YYYY-MM-DD`. A finished date without a status counts as done. |
+| `finished_log` | Every finish when you watched or read it more than once; Marquee keeps it for you. |
+| `rating` | 1 to 5; halves are allowed. |
+| `season`, `episode`, `progress` | Where you are. `progress` is free text, such as *Chapter 3*. |
+| `cover` | A link (`[[image.png]]`), a path relative to the note or the vault, or a web address. Without one you get a placeholder with initials. |
+| `creator`, `year`, `platform`, `url` | Optional details. `url` holds a YouTube link for a video. |
+
+Marquee also reads `author`, `director`, `studio`, `developer` or `channel` as the creator, `reading_status` as the status, and `started_date` and `finished_date` as the dates. When it changes such a note, it keeps those names.
+
+### In a note
+
+Show the cockpit, or one category and view of it, in any note:
+
+````markdown
+```marquee
+category: anime
+view: timeline
+limit: 5
+```
+````
+
+`category` is one of the six categories, `view` is `timeline`, `shelf` or `table`, and `limit` caps the number of titles. An empty block shows the whole cockpit.
+
+### Links
+
+For phone shortcuts and launchers:
+
+- `obsidian://marquee` opens the cockpit; `obsidian://marquee?media=anime` opens it on a category.
+- `obsidian://marquee?title=Dune&media=film&status=want` adds a title (when it is not there yet). `creator` is optional.
+
+## Settings
+
+- **Categories**: per category, the folder where new titles go, and whether it shows.
+- **Existing notes**: folders whose notes count as a category even without `media`, such as an existing book collection.
+- **Note layout**: *Flat* (`Films/dune.md`) or *Package* (`Films/20261212-dune/20261212-dune.md`, a folder per title).
+- **Properties for new notes**: extra `key: value` lines for your vault's own rules, such as `type: note`.
+- **Default view** and **Online cover lookup**.
+
+## Privacy and access
+
+Marquee reads the notes in your vault and writes only to title notes and the cover images you choose. It has no telemetry.
+
+The network is used only when you turn on **Online cover lookup** and then click **Find cover**. Marquee then sends the title to:
+
+- the [iTunes Search API](https://performance-partners.apple.com/search-api) (films, series, books and games), or
+- [AniList](https://anilist.co) (anime), or
+- YouTube's thumbnail server, for a video with a YouTube `url`.
+
+The picker shows the images from that service; the one you pick is downloaded into your vault, next to the note (following your attachment settings). Nothing else is sent. With the setting off Marquee never looks anything up. The one exception is a `cover` you set to a web address yourself: Obsidian loads that image from its site, like any image link in a note.
+
+## Install
+
+Not in the community plugins list yet. To try it, copy `main.js`, `manifest.json` and `styles.css` from a release (or a local build) into `<vault>/.obsidian/plugins/marquee/` and enable **Marquee** under *Settings → Community plugins*.
+
+## Develop
+
+```bash
+npm ci
+./scripts/check.sh   # manifest, versions, build, tests and the official Obsidian lint
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [RELEASING.md](RELEASING.md).
+
+## License
+
+[MIT](LICENSE)
