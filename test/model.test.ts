@@ -259,3 +259,34 @@ test("reading and writing use the same alias; unrelated properties stay", () => 
 test("a Date from YAML keeps its local day", () => {
 	assert.equal(toTitle("x.md", { media: "film", finished: new Date(2026, 11, 12, 0, 30) })?.finished, "2026-12-12");
 });
+
+test("templates: values fill in after parsing, so no title can break the YAML", async () => {
+	const { fillTemplate } = await import("../src/template.ts");
+	const { parse } = await import("yaml");
+	const values = {
+		date: "2026-12-12",
+		time: "20:40",
+		title: 'Dune: Part "Two", #1 - *yes*',
+		media: "anime",
+		category: "Anime",
+		creator: "",
+		folder: "dossiers/anime/20261212-dune",
+		folderUrl: "file:///v/dossiers/anime/20261212-dune",
+		parent: "dossiers/anime",
+		parentName: "anime",
+	};
+	const template =
+		"---\ncreated: {{date}}\nsource: \"{{folder}}\"\nname: {{title}}\nlabel: {{title}} ({{date}})\ntags: [{{title}}, x]\ncssclasses: [a, b]\n---\n\n# {{title}}\n- [[{{parent}}/{{parentName}}|Back]]\n";
+	const filled = fillTemplate(template, values, parse);
+	assert.deepEqual(filled.properties, {
+		created: "2026-12-12",
+		source: "dossiers/anime/20261212-dune",
+		name: values.title,
+		label: `${values.title} (2026-12-12)`,
+		tags: [values.title, "x"],
+		cssclasses: ["a", "b"],
+	});
+	assert.equal(filled.body, `\n# ${values.title}\n- [[dossiers/anime/anime|Back]]\n`);
+	assert.throws(() => fillTemplate("---\na: [\n---\n", values, parse));
+	assert.deepEqual(fillTemplate("no properties {{title}}", values, parse), { properties: {}, body: `no properties ${values.title}` });
+});

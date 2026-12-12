@@ -23,6 +23,8 @@ export interface MarqueeSettings {
 	extraProperties: Record<string, string>;
 	/** Look up covers online, only when asked with Find cover. Off by default. */
 	coverLookup: boolean;
+	/** A note copied into every new title, with {{placeholders}} filled in; empty for none. */
+	template: string;
 	defaultView: ViewKind;
 }
 
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: MarqueeSettings = {
 	layout: "flat",
 	extraProperties: {},
 	coverLookup: false,
+	template: "",
 	defaultView: "timeline",
 };
 
@@ -88,6 +91,7 @@ export function normalizeSettings(data: unknown): MarqueeSettings {
 				)
 			: {},
 		coverLookup: raw.coverLookup === true,
+		template: typeof raw.template === "string" ? cleanFolder(raw.template) : "",
 		defaultView: VIEWS.find((v) => v === raw.defaultView) ?? "timeline",
 	};
 }
