@@ -260,23 +260,33 @@ test("a Date from YAML keeps its local day", () => {
 	assert.equal(toTitle("x.md", { media: "film", finished: new Date(2026, 11, 12, 0, 30) })?.finished, "2026-12-12");
 });
 
-test("templates: placeholders filled, YAML-safe in properties, plain in text", async () => {
+test("templates: values fill in after parsing, so no title can break the YAML", async () => {
 	const { fillTemplate } = await import("../src/template.ts");
+	const { parse } = await import("yaml");
 	const values = {
 		date: "2026-12-12",
 		time: "20:40",
-		title: 'Dr. Stone: "New" World',
+		title: 'Dune: Part "Two", #1 - *yes*',
 		media: "anime",
 		category: "Anime",
 		creator: "",
-		folder: "dossiers/anime/20261212-dr-stone",
-		folderUrl: "file:///v/dossiers/anime/20261212-dr-stone",
+		folder: "dossiers/anime/20261212-dune",
+		folderUrl: "file:///v/dossiers/anime/20261212-dune",
 		parent: "dossiers/anime",
 		parentName: "anime",
 	};
-	const out = fillTemplate('---\ncreated: {{date}}\nsource: {{folder}}\nname: {{title}}\nq: "{{title}}"\nkeep: {{unknown}}\n---\n# {{title}}\n- [[{{parent}}/{{parentName}}|Back]]\n', values);
-	assert.equal(
-		out,
-		'---\ncreated: 2026-12-12\nsource: dossiers/anime/20261212-dr-stone\nname: "Dr. Stone: \\"New\\" World"\nq: "Dr. Stone: \\"New\\" World"\nkeep: {{unknown}}\n---\n# Dr. Stone: "New" World\n- [[dossiers/anime/anime|Back]]\n',
-	);
+	const template =
+		"---\ncreated: {{date}}\nsource: \"{{folder}}\"\nname: {{title}}\nlabel: {{title}} ({{date}})\ntags: [{{title}}, x]\ncssclasses: [a, b]\n---\n\n# {{title}}\n- [[{{parent}}/{{parentName}}|Back]]\n";
+	const filled = fillTemplate(template, values, parse);
+	assert.deepEqual(filled.properties, {
+		created: "2026-12-12",
+		source: "dossiers/anime/20261212-dune",
+		name: values.title,
+		label: `${values.title} (2026-12-12)`,
+		tags: [values.title, "x"],
+		cssclasses: ["a", "b"],
+	});
+	assert.equal(filled.body, `\n# ${values.title}\n- [[dossiers/anime/anime|Back]]\n`);
+	assert.throws(() => fillTemplate("---\na: [\n---\n", values, parse));
+	assert.deepEqual(fillTemplate("no properties {{title}}", values, parse), { properties: {}, body: `no properties ${values.title}` });
 });

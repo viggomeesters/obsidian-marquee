@@ -1,6 +1,5 @@
 import {
 	FileSystemAdapter,
-	getFrontMatterInfo,
 	parseYaml,
 	normalizePath,
 	Notice,
@@ -34,7 +33,7 @@ import {
 	type UriAdd,
 } from "./model.ts";
 import { AddTitleModal } from "./modals.ts";
-import { fillTemplate, type TemplateValues } from "./template.ts";
+import { fillTemplate, type FilledTemplate, type TemplateValues } from "./template.ts";
 import { MarqueeSettingTab } from "./settings.ts";
 import { COCKPIT_VIEW, CockpitBlock, CockpitView } from "./view.ts";
 
@@ -128,6 +127,8 @@ export default class Marquee extends Plugin {
 	}
 
 	private titleOf(file: TFile): Title | null {
+		// The template for new notes is never a title itself.
+		if (this.settings.template && file.path === normalizePath(/\.md$/i.test(this.settings.template) ? this.settings.template : `${this.settings.template}.md`)) return null;
 		// A note in a category's extra folder counts even without any properties.
 		const fm = this.app.metadataCache.getFileCache(file)?.frontmatter ?? (folderCategory(file.path, this.settings) ? {} : null);
 		if (!fm) return null;
@@ -303,13 +304,19 @@ export default class Marquee extends Plugin {
 			);
 			const there = this.app.vault.getAbstractFileByPath(path);
 			if (there instanceof TFile) return { file: there, created: false };
-			await this.ensureFolder(path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 			const folderOfNote = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
-			const parent = this.settings.layout === "package" && folderOfNote.includes("/") ? folderOfNote.slice(0, folderOfNote.lastIndexOf("/")) : folderOfNote;
+			// The category folder: one level above the package folder, or the note's own folder.
+			const parent =
+				this.settings.layout === "package"
+					? folderOfNote.includes("/")
+						? folderOfNote.slice(0, folderOfNote.lastIndexOf("/"))
+						: ""
+					: folderOfNote;
+			// Fill the template first: an invalid one stops before any folder or note is made.
 			const template = await this.readTemplate();
-			const content =
+			const filled =
 				template === null
-					? ""
+					? { properties: {}, body: "" }
 					: this.fillChecked(template, {
 							date: today,
 							time: clockTime(new Date()),
@@ -322,18 +329,26 @@ export default class Marquee extends Plugin {
 							parent,
 							parentName: parent.split("/").pop() ?? "",
 						});
-			const file = await this.app.vault.create(path, content);
-			await this.app.fileManager.processFrontMatter(file, (fm: Frontmatter) => {
-				for (const [key, value] of Object.entries(this.settings.extraProperties)) if (!(key in fm)) fm[key] = value;
-				fm.media = add.category;
-				fm.title = add.title;
-				if (add.creator) fm.creator = add.creator;
-				fm.status = add.status;
-				fm.added = today;
-				if (add.status === "active") fm.started = today;
-				fm.rating = null;
-				fm.cover = null;
-			});
+			await this.ensureFolder(folderOfNote);
+			const file = await this.app.vault.create(path, filled.body);
+			try {
+				await this.app.fileManager.processFrontMatter(file, (fm: Frontmatter) => {
+					for (const [key, value] of Object.entries(filled.properties)) fm[key] = value;
+					for (const [key, value] of Object.entries(this.settings.extraProperties)) if (!(key in fm)) fm[key] = value;
+					fm.media = add.category;
+					fm.title = add.title;
+					if (add.creator) fm.creator = add.creator;
+					fm.status = add.status;
+					fm.added = today;
+					if (add.status === "active") fm.started = today;
+					fm.rating = null;
+					fm.cover = null;
+				});
+			} catch (error) {
+				// No half-made title: remove the note again.
+				await this.app.fileManager.trashFile(file).catch(() => undefined);
+				throw error;
+			}
 			return { file, created: true };
 		});
 	}
@@ -382,17 +397,12 @@ export default class Marquee extends Plugin {
 	}
 
 	/** The filled template; throws before anything is written when its properties are not valid YAML. */
-	private fillChecked(template: string, values: TemplateValues): string {
-		const text = fillTemplate(template, values);
-		const info = getFrontMatterInfo(text);
-		if (info.exists) {
-			try {
-				parseYaml(info.frontmatter);
-			} catch (error) {
-				throw new Error(`the template's properties are not valid YAML after filling in (${String(error)}).`);
-			}
+	private fillChecked(template: string, values: TemplateValues): FilledTemplate {
+		try {
+			return fillTemplate(template, values, parseYaml);
+		} catch (error) {
+			throw new Error(`the template's properties are not valid YAML (${String(error)}).`);
 		}
-		return text;
 	}
 
 	/** A file:// address of a vault folder on desktop, for "open in Finder" links; empty on mobile. */
