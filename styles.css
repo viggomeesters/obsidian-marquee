@@ -162,6 +162,12 @@
 
 .mq-cover-video {
 	aspect-ratio: 16 / 9;
+	background: #111;
+}
+
+/* A video cover may be a 16:9 thumbnail or a square channel avatar: show it whole. */
+.mq-cover-video img {
+	object-fit: contain;
 }
 
 .mq-cover-large {

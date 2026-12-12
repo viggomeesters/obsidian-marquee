@@ -97,9 +97,14 @@ Marquee reads the notes in your vault and writes only to title notes and the cov
 
 The network is used only when you turn on **Online cover lookup** and then click **Find cover**. Marquee then sends the title to:
 
-- the [iTunes Search API](https://performance-partners.apple.com/search-api) (films, series, books and games), or
-- [AniList](https://anilist.co) (anime), or
-- YouTube's thumbnail server, for a video with a YouTube `url`.
+- films: the [iTunes Search API](https://performance-partners.apple.com/search-api) and the English [Wikipedia](https://en.wikipedia.org) article of the film;
+- series: [TVmaze](https://www.tvmaze.com/api) and the iTunes Search API;
+- anime: [AniList](https://anilist.co) and TVmaze;
+- games: the [Steam](https://store.steampowered.com) store search;
+- books: the iTunes Search API;
+- videos: YouTube's thumbnail server, for a video with a YouTube `url`.
+
+The images in the picker, and the one you pick, are loaded from those services' image servers: `mzstatic.com` (iTunes), `static.tvmaze.com`, `anilist.co`, `steamstatic.com`, `upload.wikimedia.org` and `ytimg.com`.
 
 The picker shows the images from that service; the one you pick is downloaded into your vault, next to the note (following your attachment settings). Nothing else is sent. With the setting off Marquee never looks anything up. The one exception is a `cover` you set to a web address yourself: Obsidian loads that image from its site, like any image link in a note.
 

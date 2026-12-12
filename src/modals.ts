@@ -237,8 +237,15 @@ export class CoverModal extends Modal {
 						cls: "mq-cover-option",
 						attr: { type: "button", "aria-label": candidate.label },
 					});
-					button.createEl("img", {
+					const img = button.createEl("img", {
 						attr: { src: candidate.thumb, alt: "", loading: "lazy" },
+					});
+					// A missing image tries the item's other images; with none left the tile goes.
+					const spare = [...(candidate.fallbacks ?? [])].filter((u) => u !== candidate.thumb);
+					img.addEventListener("error", () => {
+						const next = spare.shift();
+						if (next) img.setAttr("src", next);
+						else button.remove();
 					});
 					button.createDiv({
 						cls: "mq-cover-option-label",
