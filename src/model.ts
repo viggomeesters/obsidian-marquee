@@ -116,6 +116,11 @@ export function statusLabel(status: Status, category: Category): string {
 	}
 }
 
+/** The past tense for a finish date on the title card: "Watched", "Read", "Played". */
+export function finishedWord(category: Category): string {
+	return { watch: "Watched", play: "Played", read: "Read" }[CATEGORY_INFO[category].verb];
+}
+
 /** One line on what a status means, for tooltips and the status dialog. */
 export function statusHint(status: Status, category: Category): string {
 	const verb = CATEGORY_INFO[category].verb;
@@ -155,6 +160,10 @@ const STATUS_WORDS: Record<string, Status> = {
 	"want to read": "want",
 	"want-to-watch": "want",
 	"want to watch": "want",
+	"to play": "want",
+	"to-play": "want",
+	"want to play": "want",
+	"want-to-play": "want",
 	planned: "want",
 	plan: "want",
 	backlog: "want",

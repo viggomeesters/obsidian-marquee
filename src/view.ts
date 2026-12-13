@@ -19,6 +19,7 @@ import {
 	shortDate,
 	sortRows,
 	STATUSES,
+	finishedWord,
 	statusHint,
 	statusLabel,
 	TABLE_COLUMNS,
@@ -896,7 +897,7 @@ export class TitleCardBlock extends MarkdownRenderChild {
 		if (title.added) dates.push(`Added ${longLabel(title.added)}`);
 		if (title.started && title.status !== "want") dates.push(`Started ${longLabel(title.started)}`);
 		for (const [i, date] of title.finishedLog.entries())
-			dates.push(`${statusLabel("done", title.category)}${i ? ` (${ordinal(i + 1)})` : ""} ${longLabel(date)}`);
+			dates.push(`${finishedWord(title.category)}${i ? ` (${ordinal(i + 1)})` : ""} ${longLabel(date)}`);
 		if (dates.length) info.createDiv({ cls: "mq-title-dates mq-muted", text: dates.join(" · ") });
 		if (title.review) info.createEl("blockquote", { cls: "mq-review", text: title.review });
 		const actions = info.createDiv({ cls: "mq-now-actions" });
