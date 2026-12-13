@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 
 - The release year on every cover, in the shelf, the timeline and the "now" strip (#9).
@@ -34,5 +36,6 @@ First release.
 - Optional online cover lookup (iTunes Search API, TVmaze, AniList, Steam, Wikipedia, YouTube thumbnails), off by default and only on click; exact title matches first (#5).
 - Video covers show whole, so a square channel avatar fits the 16:9 frame (#5).
 
-[Unreleased]: https://github.com/viggomeesters/obsidian-marquee/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/viggomeesters/obsidian-marquee/compare/0.2.0...HEAD
+[0.2.0]: https://github.com/viggomeesters/obsidian-marquee/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/viggomeesters/obsidian-marquee/releases/tag/0.1.0
