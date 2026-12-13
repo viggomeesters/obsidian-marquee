@@ -13,6 +13,7 @@ export type Category = (typeof CATEGORIES)[number];
 
 export const STATUSES = [
 	"active",
+	"waiting",
 	"want",
 	"paused",
 	"done",
@@ -88,6 +89,12 @@ const WANT_VERB = {
 	play: "Want to play",
 	read: "Want to read",
 } as const;
+/** Wants to go on, but the next part is not out yet. */
+const WAITING_VERB = {
+	watch: "Waiting for new episodes",
+	play: "Waiting for an update",
+	read: "Waiting for the next book",
+} as const;
 const DONE_VERB = { watch: "Watched", play: "Played", read: "Read" } as const;
 
 /** The status as a person would say it for this category: "Watching", "Want to read". */
@@ -100,6 +107,8 @@ export function statusLabel(status: Status, category: Category): string {
 			return WANT_VERB[verb];
 		case "done":
 			return DONE_VERB[verb];
+		case "waiting":
+			return WAITING_VERB[verb];
 		case "paused":
 			return "Paused";
 		case "dropped":
@@ -133,6 +142,13 @@ const STATUS_WORDS: Record<string, Status> = {
 	wishlist: "want",
 	later: "want",
 	todo: "want",
+	waiting: "waiting",
+	"waiting-for-more": "waiting",
+	hiatus: "waiting",
+	"on-hiatus": "waiting",
+	"wacht op vervolg": "waiting",
+	"wachten op vervolg": "waiting",
+	"wacht op nieuwe afleveringen": "waiting",
 	paused: "paused",
 	"on-hold": "paused",
 	"on hold": "paused",
@@ -384,6 +400,7 @@ export function statusValue(fm: Frontmatter, status: Status): string {
 		return {
 			active: "reading",
 			want: "to-read",
+			waiting: "waiting",
 			paused: "paused",
 			done: "read",
 			dropped: "dropped",
@@ -543,7 +560,7 @@ export interface ShelfGroup {
 	titles: Title[];
 }
 
-const SHELF_ORDER: Status[] = ["active", "want", "paused", "done", "dropped"];
+const SHELF_ORDER: Status[] = ["active", "waiting", "want", "paused", "done", "dropped"];
 
 /** Titles per status: what is going on first, then what is next. */
 export function shelf(titles: readonly Title[]): ShelfGroup[] {

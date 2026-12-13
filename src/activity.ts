@@ -223,6 +223,11 @@ function statusWord(
 ): string {
 	const verb = VERB[language][CATEGORY_INFO[category].verb];
 	if (status === "paused") return language === "nl" ? "Gepauzeerd" : "Paused";
+	if (status === "waiting") {
+		const nl = { watch: "Wacht op nieuwe afleveringen", play: "Wacht op een update", read: "Wacht op het volgende boek" };
+		const en = { watch: "Waiting for new episodes", play: "Waiting for an update", read: "Waiting for the next book" };
+		return (language === "nl" ? nl : en)[CATEGORY_INFO[category].verb];
+	}
 	if (status === "dropped") return language === "nl" ? "Gestopt" : "Dropped";
 	return verb[status];
 }
