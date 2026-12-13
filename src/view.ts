@@ -227,14 +227,6 @@ export class Cockpit {
 		);
 	}
 
-	private stars(parent: HTMLElement, rating: number | null): void {
-		if (rating === null) return;
-		const el = parent.createSpan({
-			cls: "mq-rating",
-			attr: { "aria-label": `${rating} of 5 stars` },
-		});
-		el.setText("★".repeat(Math.floor(rating)) + (rating % 1 ? "½" : ""));
-	}
 
 	private menu(title: Title): Menu {
 		return titleMenu(this.plugin, title);
@@ -281,8 +273,9 @@ export class Cockpit {
 			const text = card.createDiv({ cls: "mq-now-text" });
 			text.createDiv({ cls: "mq-now-title", text: title.title });
 			if (title.year) text.createDiv({ cls: "mq-muted", text: String(title.year) });
-			const progress = progressText(title);
-			if (progress) text.createDiv({ cls: "mq-muted", text: progress });
+			// Only where you are (S2 · E5); free-text progress stays on the title page.
+			const at = [title.season !== null ? `S${title.season}` : "", title.episode !== null ? `E${title.episode}` : ""].filter(Boolean).join(" · ");
+			if (at) text.createDiv({ cls: "mq-muted", text: at });
 			const actions = text.createDiv({ cls: "mq-now-actions" });
 			if (CATEGORY_INFO[title.category].episodic) {
 				const next = actions.createEl("button", {
@@ -381,14 +374,12 @@ export class Cockpit {
 					event.preventDefault();
 					this.open(title, event);
 				});
-				if (title.creator)
-					text.createDiv({ cls: "mq-entry-creator", text: title.creator });
 				const meta = text.createDiv({ cls: "mq-entry-meta" });
-				this.stars(meta, title.rating);
-				if (entry.time > 1)
-					meta.createSpan({ cls: "mq-badge", text: ordinal(entry.time) });
 				if (title.year)
 					meta.createSpan({ cls: "mq-year-tag", text: String(title.year) });
+				starRow(meta, title);
+				if (entry.time > 1)
+					meta.createSpan({ cls: "mq-badge", text: ordinal(entry.time) });
 			}
 		}
 		if (undated.length && left > 0) {
@@ -438,12 +429,7 @@ export class Cockpit {
 				text.createDiv({ cls: "mq-card-title", text: title.title });
 				const sub = text.createDiv({ cls: "mq-card-sub" });
 				if (title.year) sub.createSpan({ cls: "mq-year-tag", text: String(title.year) });
-				const detail =
-					group.status === "done" && title.finished
-						? `${statusLabel("done", title.category)} ${datedLabel(title.finished)}`
-						: progressText(title) || title.creator;
-				if (detail) sub.createSpan({ cls: "mq-muted", text: detail });
-				this.stars(sub, title.rating);
+				starRow(sub, title);
 			}
 		}
 	}
@@ -619,7 +605,7 @@ export class Cockpit {
 				return;
 			}
 			case "rating":
-				this.stars(td, title.rating);
+				starRow(td, title);
 				return;
 			case "progress":
 				td.setText(progressText(title));
@@ -737,9 +723,22 @@ function statusBadge(parent: HTMLElement, title: Title, iconOnly: boolean): HTML
 	return badge;
 }
 
-/** "10 Dec", with the year when it is not this year: "30 Nov 2025". */
-function datedLabel(date: string): string {
-	return date.startsWith(String(new Date().getFullYear())) ? shortDate(date) : `${shortDate(date)} ${date.slice(0, 4)}`;
+/**
+ * Five stars, the empty ones dimmed; nothing for a title not seen yet
+ * (backlog, to watch), since it cannot have a rating.
+ */
+function starRow(parent: HTMLElement, title: Title): HTMLElement | null {
+	if (title.status === "backlog" || title.status === "want") return null;
+	const rating = title.rating ?? 0;
+	const el = parent.createSpan({
+		cls: ["mq-rating", title.rating === null ? "is-unrated" : ""],
+		attr: { "aria-label": title.rating === null ? "Not rated" : `${rating} of 5 stars` },
+	});
+	for (let n = 1; n <= 5; n++) {
+		const state = rating >= n ? "is-on" : rating >= n - 0.5 ? "is-half" : "is-off";
+		el.createSpan({ cls: ["mq-rating-star", state], text: "★" });
+	}
+	return el;
 }
 
 function ordinal(n: number): string {
@@ -880,13 +879,7 @@ export class TitleCardBlock extends MarkdownRenderChild {
 		if (sub) info.createDiv({ cls: "mq-muted", text: sub });
 		const facts = info.createDiv({ cls: "mq-title-facts" });
 		statusBadge(facts, title, false).addClass("is-inline");
-		if (title.rating !== null) {
-			const rating = facts.createSpan({
-				cls: "mq-rating mq-title-rating",
-				attr: { "aria-label": `${title.rating} of 5 stars` },
-			});
-			rating.setText("★".repeat(Math.floor(title.rating)) + (title.rating % 1 ? "½" : ""));
-		}
+		starRow(facts, title)?.addClass("mq-title-rating");
 		if (title.verdict) facts.createSpan({ cls: "mq-badge mq-verdict", text: title.verdict });
 		const progress = progressText(title);
 		if (progress) facts.createSpan({ cls: "mq-muted", text: progress });

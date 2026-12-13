@@ -15,7 +15,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - One *Edit* dialog for everything: pick the status, set the stars, change the date (the completion date of a completed title, or mark it completed again) and type a comment, a reason or a review, then save once. A bubble records each change. Menu items, the table dropdown and the cockpit buttons open it with that status chosen (#23, #25).
 - Every cover has the ⋯ actions button (shelf, timeline, strips, table, title card); the menu holds Open note, Edit…, Next episode and Find cover, since statuses are set in Edit (#27).
 - The edit dialog is wider and shows the statuses as one flow in process order, each in its own colour; badges use the same colours (#27).
-- The shelf says when a title was completed: *Completed 13 Dec* (#23).
+- Calmer covers: the shelf, the timeline and the strips show only the year and your rating as five stars, empty ones dimmed; the maker, free-text progress and dates stay on the title page. Titles in Backlog or To watch have no stars, also not in Edit (#29).
 
 ## [0.2.0] - 2026-12-13
 

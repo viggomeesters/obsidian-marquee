@@ -203,6 +203,7 @@ export class EditModal extends Modal {
 	private text: HTMLTextAreaElement | null = null;
 	private chips: HTMLElement | null = null;
 	private againRow: HTMLElement | null = null;
+	private starsEl: HTMLElement | null = null;
 
 	constructor(
 		app: App,
@@ -239,6 +240,7 @@ export class EditModal extends Modal {
 		this.date = dateWrap.createEl("input", { attr: { type: "date", "aria-label": "Date", max: dateKey(new Date()) } });
 		this.date.addEventListener("input", () => (this.dateTouched = true));
 		const stars = row.createDiv({ cls: "mq-stars-input", attr: { role: "group", "aria-label": "Rating" } });
+		this.starsEl = stars;
 		const drawStars = () => {
 			stars.empty();
 			for (let n = 1; n <= 5; n++) {
@@ -292,6 +294,8 @@ export class EditModal extends Modal {
 				this.refresh();
 			});
 		}
+		// Nothing to rate before you have seen it.
+		this.starsEl?.toggleClass("is-hidden", this.status === "backlog" || this.status === "want");
 		const done = this.status === "done";
 		const editingFinish = done && this.item.status === "done" && !this.again;
 		againRow.toggleClass("is-hidden", !(done && this.item.status === "done"));
@@ -317,7 +321,7 @@ export class EditModal extends Modal {
 		void this.plugin.edit(this.item, {
 			status: this.status,
 			date: chosenDate(date),
-			rating: this.rating,
+			rating: this.status === "backlog" || this.status === "want" ? this.item.rating : this.rating,
 			text: text.value,
 			again: this.again,
 			dateSet: this.dateTouched,
