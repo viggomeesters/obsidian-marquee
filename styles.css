@@ -1077,3 +1077,64 @@ textarea.mq-sheet-text.mq-invalid {
 	color: var(--text-faint);
 	font-size: var(--font-ui-smaller);
 }
+
+.mq-sheet-statuses {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-1);
+}
+
+.mq-sheet button.mq-sheet-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: auto;
+	padding: 3px 10px 3px 7px;
+	border-radius: 999px;
+	box-shadow: none;
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.mq-sheet-status svg {
+	width: 13px;
+	height: 13px;
+}
+
+.mq-sheet button.mq-sheet-status.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.mq-sheet button.mq-sheet-status.mq-status-done.is-active {
+	background: rgba(var(--color-green-rgb), 0.92);
+	color: #fff;
+}
+
+.mq-sheet button.mq-sheet-status.mq-status-waiting.is-active {
+	background: rgba(var(--color-purple-rgb), 0.92);
+	color: #fff;
+}
+
+.mq-sheet button.mq-sheet-status.mq-status-paused.is-active {
+	background: rgba(var(--color-orange-rgb), 0.92);
+	color: #fff;
+}
+
+.mq-sheet button.mq-sheet-status.mq-status-dropped.is-active {
+	background: rgba(var(--color-red-rgb), 0.85);
+	color: #fff;
+}
+
+.mq-sheet-again {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.mq-sheet-again.is-hidden {
+	display: none;
+}

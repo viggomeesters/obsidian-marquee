@@ -6,6 +6,7 @@ import {
 	hueOf,
 	initials,
 	STATUSES,
+	finishedWord,
 	statusHint,
 	statusLabel,
 	toDateKey,
@@ -181,66 +182,6 @@ function saveOnEnter(el: HTMLElement, save: () => void): void {
 	});
 }
 
-interface Sheet {
-	date: HTMLInputElement;
-	text: HTMLTextAreaElement;
-	/** Room next to the date, for the stars of Finish. */
-	extra: HTMLElement;
-}
-
-/**
- * One compact layout for every change: the cover and title with what happens
- * (a status pill, or "Comment"), a date, a text field and Save.
- */
-function sheet(
-	modal: Modal,
-	plugin: Marquee,
-	item: Title,
-	what: { status: Status } | { label: string; icon: string },
-	placeholder: string,
-	save: () => void,
-): Sheet {
-	modal.modalEl.addClass("mq-modal", "mq-sheet");
-	const root = modal.contentEl;
-	const head = root.createDiv({ cls: "mq-sheet-head" });
-	const src = plugin.coverSrc(item);
-	const cover = head.createDiv({ cls: ["mq-sheet-cover", `mq-cover-${item.category}`] });
-	if (src) cover.createEl("img", { attr: { src, alt: "" } });
-	else {
-		cover.addClass("is-placeholder");
-		cover.setCssProps({ "--mq-hue": String(hueOf(item.title)) });
-		cover.createDiv({ cls: "mq-cover-initials", text: initials(item.title) });
-	}
-	const name = head.createDiv({ cls: "mq-sheet-name" });
-	name.createDiv({ cls: "mq-sheet-title", text: item.title });
-	const pill = name.createDiv({
-		cls: ["mq-status-badge", "is-inline", "status" in what ? `mq-status-${what.status}` : "mq-status-comment"],
-	});
-	setIcon(pill.createSpan({ cls: "mq-status-icon" }), "status" in what ? STATUS_ICON[what.status] : what.icon);
-	pill.createSpan({ text: "status" in what ? statusLabel(what.status, item.category) : what.label });
-	if ("status" in what) pill.setAttr("title", statusHint(what.status, item.category));
-
-	const row = root.createDiv({ cls: "mq-sheet-row" });
-	const dateWrap = row.createEl("label", { cls: "mq-sheet-date" });
-	const date = dateWrap.createEl("input", {
-		attr: { type: "date", "aria-label": "Date", max: dateKey(new Date()) },
-	});
-	date.value = dateKey(new Date());
-	const extra = row.createDiv({ cls: "mq-sheet-extra" });
-	const text = root.createEl("textarea", {
-		cls: "mq-sheet-text",
-		attr: { rows: "3", placeholder, "aria-label": placeholder },
-	});
-	text.addEventListener("input", () => text.removeClass("mq-invalid"));
-	const foot = root.createDiv({ cls: "mq-sheet-foot" });
-	foot.createSpan({ cls: "mq-sheet-keys", text: "↵ save · ⇧↵ new line" });
-	const button = foot.createEl("button", { cls: "mod-cta", text: "Save", attr: { type: "button" } });
-	button.addEventListener("click", save);
-	saveOnEnter(modal.modalEl, save);
-	window.setTimeout(() => text.focus(), 0);
-	return { date, text, extra };
-}
-
 /** The date in the field; today when it is empty, not a date or in the future. */
 function chosenDate(input: HTMLInputElement): string {
 	const today = dateKey(new Date());
@@ -248,108 +189,139 @@ function chosenDate(input: HTMLInputElement): string {
 	return date > today ? today : date;
 }
 
-/** Text that may not be empty: marks the field and keeps the dialog open. */
-function required(input: HTMLTextAreaElement, what: string): string | null {
-	const value = input.value.trim();
-	if (value) return value;
-	input.addClass("mq-invalid");
-	input.focus();
-	new Notice(`Write a ${what} first.`);
-	return null;
-}
-
-/** Finish: the date (today by default) and an optional rating of one to five stars. */
-export class FinishModal extends Modal {
-	private stars: number | null;
-	private form: Sheet | null = null;
+/**
+ * One dialog for every change: the status, the stars, the date it happened
+ * (the completion date of a completed title) and a text. The text is the
+ * review of a finish, the reason for a new status, or else a comment.
+ */
+export class EditModal extends Modal {
+	private status: Status;
+	private rating: number | null;
+	private again = false;
+	private dateTouched = false;
+	private date: HTMLInputElement | null = null;
+	private text: HTMLTextAreaElement | null = null;
+	private chips: HTMLElement | null = null;
+	private againRow: HTMLElement | null = null;
 
 	constructor(
 		app: App,
 		private readonly plugin: Marquee,
 		private readonly item: Title,
+		preset: Status | null = null,
 	) {
 		super(app);
-		this.stars = item.rating;
+		this.status = preset ?? item.status;
+		this.rating = item.rating;
 	}
 
 	onOpen(): void {
-		this.form = sheet(this, this.plugin, this.item, { status: "done" }, "Review (optional)", () => this.submit());
-		const stars = this.form.extra.createDiv({ cls: "mq-stars-input", attr: { role: "group", "aria-label": "Rating" } });
-		const draw = () => {
+		this.modalEl.addClass("mq-modal", "mq-sheet");
+		const root = this.contentEl;
+		const head = root.createDiv({ cls: "mq-sheet-head" });
+		const src = this.plugin.coverSrc(this.item);
+		const cover = head.createDiv({ cls: ["mq-sheet-cover", `mq-cover-${this.item.category}`] });
+		if (src) cover.createEl("img", { attr: { src, alt: "" } });
+		else {
+			cover.addClass("is-placeholder");
+			cover.setCssProps({ "--mq-hue": String(hueOf(this.item.title)) });
+			cover.createDiv({ cls: "mq-cover-initials", text: initials(this.item.title) });
+		}
+		const name = head.createDiv({ cls: "mq-sheet-name" });
+		name.createDiv({ cls: "mq-sheet-title", text: this.item.title });
+		const sub = [this.item.year ? String(this.item.year) : "", this.item.creator].filter(Boolean).join(" · ");
+		if (sub) name.createDiv({ cls: "mq-muted", text: sub });
+
+		this.chips = root.createDiv({ cls: "mq-sheet-statuses", attr: { role: "radiogroup", "aria-label": "Status" } });
+
+		const row = root.createDiv({ cls: "mq-sheet-row" });
+		const dateWrap = row.createEl("label", { cls: "mq-sheet-date" });
+		this.date = dateWrap.createEl("input", { attr: { type: "date", "aria-label": "Date", max: dateKey(new Date()) } });
+		this.date.addEventListener("input", () => (this.dateTouched = true));
+		const stars = row.createDiv({ cls: "mq-stars-input", attr: { role: "group", "aria-label": "Rating" } });
+		const drawStars = () => {
 			stars.empty();
 			for (let n = 1; n <= 5; n++) {
 				const star = stars.createEl("button", {
-					cls: ["mq-star", "clickable-icon", n <= (this.stars ?? 0) ? "is-on" : "is-off"],
+					cls: ["mq-star", "clickable-icon", n <= (this.rating ?? 0) ? "is-on" : "is-off"],
 					attr: { "aria-label": `${n} of 5`, type: "button" },
 				});
 				setIcon(star, "star");
 				star.addEventListener("click", () => {
-					this.stars = this.stars === n ? null : n;
-					draw();
+					this.rating = this.rating === n ? null : n;
+					drawStars();
 				});
 			}
 		};
-		draw();
+		drawStars();
+
+		this.againRow = root.createEl("label", { cls: "mq-sheet-again" });
+		const again = this.againRow.createEl("input", { attr: { type: "checkbox" } });
+		this.againRow.createSpan({ text: `${finishedWord(this.item.category)} again` });
+		again.addEventListener("change", () => {
+			this.again = again.checked;
+			this.refresh();
+		});
+
+		this.text = root.createEl("textarea", { cls: "mq-sheet-text", attr: { rows: "3" } });
+		this.text.addEventListener("input", () => this.text?.removeClass("mq-invalid"));
+		const foot = root.createDiv({ cls: "mq-sheet-foot" });
+		foot.createSpan({ cls: "mq-sheet-keys", text: "↵ save · ⇧↵ new line" });
+		const button = foot.createEl("button", { cls: "mod-cta", text: "Save", attr: { type: "button" } });
+		button.addEventListener("click", () => this.submit());
+		saveOnEnter(this.modalEl, () => this.submit());
+		this.refresh();
+		window.setTimeout(() => this.text?.focus(), 0);
+	}
+
+	/** Chips, the date's default, the rewatch option and the text's hint follow the chosen status. */
+	private refresh(): void {
+		const { chips, date, text, againRow } = this;
+		if (!chips || !date || !text || !againRow) return;
+		chips.empty();
+		for (const s of STATUSES) {
+			const on = s === this.status;
+			const chip = chips.createEl("button", {
+				cls: ["mq-sheet-status", `mq-status-${s}`, on ? "is-active" : ""],
+				attr: { type: "button", role: "radio", "aria-checked": String(on), title: statusHint(s, this.item.category) },
+			});
+			setIcon(chip.createSpan({ cls: "mq-status-icon" }), STATUS_ICON[s]);
+			chip.createSpan({ text: statusLabel(s, this.item.category) });
+			chip.addEventListener("click", () => {
+				this.status = s;
+				this.refresh();
+			});
+		}
+		const done = this.status === "done";
+		const editingFinish = done && this.item.status === "done" && !this.again;
+		againRow.toggleClass("is-hidden", !(done && this.item.status === "done"));
+		if (!this.dateTouched) date.value = editingFinish && this.item.finished ? this.item.finished : dateKey(new Date());
+		const changing = this.status !== this.item.status;
+		text.placeholder = done && (!editingFinish) ? "Review (optional)" : changing ? "Reason" : "Comment (optional)";
 	}
 
 	private submit(): void {
-		if (!this.form) return;
-		const { date, text } = this.form;
+		const { date, text } = this;
+		if (!date || !text) return;
+		const changing = this.status !== this.item.status && this.status !== "done";
+		const review = this.status === "done" && (this.item.status !== "done" || this.again);
+		if (text.value.trim() && !review && !this.plugin.settings.activity.enabled)
+			new Notice("Marquee: activity bubbles are off, so the text is not saved. Turn them on in the settings.");
+		else if (changing && !text.value.trim()) {
+			text.addClass("mq-invalid");
+			text.focus();
+			new Notice("Write a reason first.");
+			return;
+		}
 		this.close();
-		void this.plugin.finish(this.item, chosenDate(date), this.stars, text.value);
-	}
-}
-
-/** A new status, its date and the reason for it; the reason becomes a bubble in the note. */
-export class StatusModal extends Modal {
-	private form: Sheet | null = null;
-
-	constructor(
-		app: App,
-		private readonly plugin: Marquee,
-		private readonly item: Title,
-		private readonly status: Status,
-	) {
-		super(app);
-	}
-
-	onOpen(): void {
-		this.form = sheet(this, this.plugin, this.item, { status: this.status }, "Reason", () => this.submit());
-	}
-
-	private submit(): void {
-		if (!this.form) return;
-		const reason = required(this.form.text, "reason");
-		if (reason === null) return;
-		const date = chosenDate(this.form.date);
-		this.close();
-		void this.plugin.setStatus(this.item, this.status, reason, date);
-	}
-}
-
-/** A comment on a title: a bubble in the note, without changing anything else. */
-export class CommentModal extends Modal {
-	private form: Sheet | null = null;
-
-	constructor(
-		app: App,
-		private readonly plugin: Marquee,
-		private readonly item: Title,
-	) {
-		super(app);
-	}
-
-	onOpen(): void {
-		this.form = sheet(this, this.plugin, this.item, { label: "Comment", icon: "message-square" }, "Comment", () => this.submit());
-	}
-
-	private submit(): void {
-		if (!this.form) return;
-		const text = required(this.form.text, "comment");
-		if (text === null) return;
-		const date = chosenDate(this.form.date);
-		this.close();
-		void this.plugin.addComment(this.item, text, date);
+		void this.plugin.edit(this.item, {
+			status: this.status,
+			date: chosenDate(date),
+			rating: this.rating,
+			text: text.value,
+			again: this.again,
+			dateSet: this.dateTouched,
+		});
 	}
 }
 

@@ -16,9 +16,8 @@ import {
 import { activityText, addBubble, type ActivityEvent } from "./activity.ts";
 import { downloadImage, type CoverCandidate } from "./covers.ts";
 import {
-	applyFinish,
+	applyEdit,
 	applyNextEpisode,
-	applyStatus,
 	CATEGORY_INFO,
 	clockTime,
 	dateKey,
@@ -27,11 +26,11 @@ import {
 	parseEmbed,
 	parseCategory,
 	parseUri,
-	statusLabel,
 	toTitle,
 	type Category,
+	type EditChange,
+	type EditEvent,
 	type Frontmatter,
-	type Status,
 	type Title,
 	type UriAdd,
 } from "./model.ts";
@@ -257,20 +256,20 @@ export default class Marquee extends Plugin {
 	private update(
 		path: string,
 		change: (fm: Frontmatter) => void,
-		activity?: (fm: Frontmatter) => { event: ActivityEvent; date: string } | null,
+		activity?: (fm: Frontmatter) => { event: ActivityEvent; date: string } | { event: ActivityEvent; date: string }[] | null,
 	): Promise<void> {
 		return this.queue(async () => {
 			const file = this.app.vault.getAbstractFileByPath(path);
 			if (!(file instanceof TFile))
 				throw new Error(`${path} no longer exists.`);
-			let logged = null as { event: ActivityEvent; date: string } | null;
+			let logged: { event: ActivityEvent; date: string }[] = [];
 			await this.app.fileManager.processFrontMatter(file, (fm: Frontmatter) => {
 				change(fm);
-				logged = activity ? activity(fm) : null;
+				const result = activity ? activity(fm) : null;
+				logged = result === null ? [] : Array.isArray(result) ? result : [result];
 			});
-			if (!logged) return;
 			try {
-				await this.addActivity(file, logged);
+				for (const entry of logged) await this.addActivity(file, entry);
 			} catch (error) {
 				// The change itself is saved; only its bubble is missing.
 				console.error("Marquee: could not add a bubble", error);
@@ -321,43 +320,18 @@ export default class Marquee extends Plugin {
 		}
 	}
 
-	/** A new status on `date` (today by default); its bubble carries the reason. */
-	setStatus(title: Title, status: Status, reason = "", date = dateKey(new Date())): Promise<void> {
+	/** Status, stars, date and a comment in one go, with a bubble for each change. */
+	edit(title: Title, change: EditChange): Promise<void> {
+		let events: EditEvent[] = [];
 		return this.report(
 			this.update(
 				title.path,
-				(fm) => applyStatus(fm, status, date),
-				() => (status === title.status ? null : { event: { kind: "status", status, reason }, date }),
+				(fm) => {
+					events = applyEdit(fm, title, change);
+				},
+				() => events.map((event) => ({ event, date: change.date })),
 			),
-			`${title.title}: ${statusLabel(status, title.category).toLowerCase()}`,
-		);
-	}
-
-	/** A comment as a bubble on `date`; nothing else in the note changes. */
-	addComment(title: Title, text: string, date: string): Promise<void> {
-		if (!this.settings.activity.enabled) {
-			new Notice("Marquee: turn on activity bubbles in the settings to add comments.");
-			return Promise.resolve();
-		}
-		return this.report(
-			this.queue(async () => {
-				const file = this.app.vault.getAbstractFileByPath(title.path);
-				if (!(file instanceof TFile)) throw new Error(`${title.path} no longer exists.`);
-				await this.addActivity(file, { event: { kind: "comment", text }, date }, title.category);
-			}),
-			`${title.title}: comment saved`,
-		);
-	}
-
-	finish(title: Title, date: string, stars: number | null, review = ""): Promise<void> {
-		const again = title.finishedLog.length > 0;
-		return this.report(
-			this.update(
-				title.path,
-				(fm) => applyFinish(fm, date, stars, review),
-				() => ({ event: { kind: "finished", again, rating: stars, review }, date }),
-			),
-			`${title.title}: finished`,
+			() => (events.length ? `${title.title}: saved` : `${title.title}: nothing changed`),
 		);
 	}
 

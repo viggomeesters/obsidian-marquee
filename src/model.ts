@@ -489,6 +489,82 @@ export function applyFinish(
 	if (review.trim()) fm[fieldKey(fm, "review")] = review.trim();
 }
 
+/** Moves the latest finish from `from` to `to`, also in `finished_log`: a corrected date, not a rewatch. */
+export function correctFinish(fm: Frontmatter, from: string | null, to: string): void {
+	const key = fieldKey(fm, "finished");
+	if (!Array.isArray(fm.finished_log)) {
+		fm[key] = to;
+		return;
+	}
+	const log = fm.finished_log.map(toDateKey).filter((d): d is string => d !== null);
+	const at = from ? log.lastIndexOf(from) : -1;
+	if (at >= 0) log[at] = to;
+	else if (!log.includes(to)) log.push(to);
+	const sorted = [...new Set(log)].sort();
+	fm.finished_log = sorted;
+	// `finished` stays the latest finish.
+	fm[key] = sorted[sorted.length - 1];
+}
+
+/** What the edit dialog asks to change; `date` is the day it happened. */
+export interface EditChange {
+	status: Status;
+	date: string;
+	rating: number | null;
+	text: string;
+	/** On a completed title: finished once more (a rewatch), not a corrected date. */
+	again: boolean;
+	/** The date was set by the person, not filled in; only then is a completion date corrected. */
+	dateSet: boolean;
+}
+
+/** One thing that happened, for the activity bubble. */
+export type EditEvent =
+	| { kind: "status"; status: Status; reason: string }
+	| { kind: "finished"; again: boolean; rating: number | null; review: string }
+	| { kind: "corrected"; to: string }
+	| { kind: "rating"; rating: number | null }
+	| { kind: "comment"; text: string };
+
+/**
+ * Applies an edit to the properties and returns what happened, in order. The
+ * text is the review of a finish, the reason for a new status, or else a comment.
+ */
+export function applyEdit(fm: Frontmatter, before: Title, change: EditChange): EditEvent[] {
+	const events: EditEvent[] = [];
+	const text = change.text.trim();
+	let textUsed = false;
+	let ratingUsed = false;
+	if (change.status === "done") {
+		if (before.status !== "done" || change.again) {
+			applyFinish(fm, change.date, change.rating, text);
+			events.push({
+				kind: "finished",
+				again: before.status === "done" || before.finishedLog.length > 0,
+				rating: change.rating,
+				review: text,
+			});
+			textUsed = true;
+			ratingUsed = change.rating !== null;
+		} else if (change.dateSet && change.date !== before.finished) {
+			correctFinish(fm, before.finished, change.date);
+			events.push({ kind: "corrected", to: change.date });
+		}
+	} else if (change.status !== before.status) {
+		applyStatus(fm, change.status, change.date);
+		events.push({ kind: "status", status: change.status, reason: text });
+		textUsed = true;
+	}
+	if (!ratingUsed && change.rating !== before.rating) {
+		const key = fieldKey(fm, "rating");
+		if (change.rating === null) fm[key] = null;
+		else fm[key] = change.rating;
+		events.push({ kind: "rating", rating: change.rating });
+	}
+	if (!textUsed && text) events.push({ kind: "comment", text });
+	return events;
+}
+
 /** One episode further; a title not yet started becomes active. */
 export function applyNextEpisode(fm: Frontmatter, today: string): number {
 	const next = (wholeNumber(fm.episode) ?? 0) + 1;
