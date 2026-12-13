@@ -330,7 +330,10 @@ export class Cockpit {
 
 	/** Nothing in progress: the hand-picked To watch list, one tap from starting. */
 	private upNext(parent: HTMLElement, titles: Title[]): void {
-		const picks = titles.filter((t) => t.status === "want");
+		// The order you picked them in: oldest on the list first.
+		const picks = titles
+			.filter((t) => t.status === "want")
+			.sort((a, b) => (a.added ?? "9999").localeCompare(b.added ?? "9999") || a.title.localeCompare(b.title));
 		if (!picks.length) return;
 		const section = parent.createDiv({ cls: "mq-now mq-up-next" });
 		const head = section.createDiv({ cls: "mq-section-label" });

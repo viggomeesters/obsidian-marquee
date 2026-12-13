@@ -713,9 +713,7 @@
 
 /* Want: dimmed and a little grey, until you hover it. */
 .mq-cover.mq-status-want img,
-.mq-cover.mq-status-want.is-placeholder,
-.mq-cover.mq-status-backlog img,
-.mq-cover.mq-status-backlog.is-placeholder {
+.mq-cover.mq-status-want.is-placeholder {
 	filter: saturate(0.55) brightness(0.78);
 	transition: filter 120ms ease;
 }
