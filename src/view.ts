@@ -236,18 +236,6 @@ export class Cockpit {
 		el.setText("★".repeat(Math.floor(rating)) + (rating % 1 ? "½" : ""));
 	}
 
-	private menuButton(parent: HTMLElement, title: Title): void {
-		const button = parent.createEl("button", {
-			cls: "mq-more clickable-icon",
-			attr: { "aria-label": "Actions", type: "button" },
-		});
-		setIcon(button, "more-horizontal");
-		button.addEventListener("click", (event) => {
-			event.stopPropagation();
-			this.menu(title).showAtMouseEvent(event);
-		});
-	}
-
 	private menu(title: Title): Menu {
 		return titleMenu(this.plugin, title);
 	}
@@ -401,7 +389,6 @@ export class Cockpit {
 					meta.createSpan({ cls: "mq-badge", text: ordinal(entry.time) });
 				if (title.year)
 					meta.createSpan({ cls: "mq-year-tag", text: String(title.year) });
-				this.menuButton(text, title);
 			}
 		}
 		if (undated.length && left > 0) {
@@ -457,7 +444,6 @@ export class Cockpit {
 						: progressText(title) || title.creator;
 				if (detail) sub.createSpan({ cls: "mq-muted", text: detail });
 				this.stars(sub, title.rating);
-				this.menuButton(card, title);
 			}
 		}
 	}
@@ -678,15 +664,6 @@ function titleMenu(plugin: Marquee, title: Title): Menu {
 				.onClick(() => void plugin.nextEpisode(title)),
 		);
 	}
-	menu.addSeparator();
-	for (const status of STATUSES) {
-		menu.addItem((item) =>
-			item
-				.setTitle(statusLabel(status, title.category))
-				.setChecked(title.status === status)
-				.onClick(() => new EditModal(plugin.app, plugin, title, status).open()),
-		);
-	}
 	if (plugin.settings.coverLookup) {
 		menu.addSeparator();
 		menu.addItem((item) =>
@@ -735,6 +712,17 @@ function coverFrame(
 			frame.createDiv({ cls: "mq-cover-name", text: title.title });
 	}
 	if (size !== "card") statusBadge(frame, title, size === "small");
+	// The actions of this title, on every cover.
+	const more = frame.createEl("button", {
+		cls: ["mq-cover-more", "clickable-icon"],
+		attr: { "aria-label": "Actions", type: "button" },
+	});
+	setIcon(more, "more-horizontal");
+	more.addEventListener("click", (event) => {
+		event.preventDefault();
+		event.stopPropagation();
+		titleMenu(plugin, title).showAtMouseEvent(event);
+	});
 	return frame;
 }
 
