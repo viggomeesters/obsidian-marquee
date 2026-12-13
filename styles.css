@@ -415,12 +415,6 @@
 	font-size: var(--font-ui-smaller);
 }
 
-.mq-cockpit button.mq-more {
-	align-self: flex-start;
-	padding: var(--size-2-1) 0;
-	color: var(--text-faint);
-}
-
 .mq-undated {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -475,20 +469,6 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--size-4-2);
-}
-
-.mq-card .mq-more {
-	position: absolute;
-	top: var(--size-4-1);
-	right: var(--size-4-1);
-	opacity: 0;
-	background: var(--background-primary);
-	border-radius: 50%;
-}
-
-.mq-card:hover .mq-more,
-.mq-card .mq-more:focus-visible {
-	opacity: 1;
 }
 
 /* --- Table --- */
@@ -874,7 +854,6 @@
 	padding: 1px 10px 1px 7px;
 }
 
-.mq-status-badge.is-inline.mq-status-want,
 .mq-status-badge.is-inline.mq-status-backlog {
 	background: var(--background-modifier-hover);
 	color: var(--text-normal);
@@ -1092,7 +1071,7 @@ textarea.mq-sheet-text.mq-invalid {
 
 /* --- One colour per status, used by badges, chips and the edit dialog --- */
 
-.mq-status-backlog { --mq-c: var(--text-muted); }
+.mq-status-backlog { --mq-c: #7c7c84; }
 .mq-status-want { --mq-c: var(--color-cyan); }
 .mq-status-active { --mq-c: var(--color-blue); }
 .mq-status-waiting { --mq-c: var(--color-purple); }
@@ -1101,11 +1080,6 @@ textarea.mq-sheet-text.mq-invalid {
 .mq-status-dropped { --mq-c: var(--color-red); }
 
 .mq-status-badge.mq-status-want {
-	background: color-mix(in srgb, var(--color-cyan) 90%, black);
-	color: #fff;
-}
-
-.mq-status-badge.is-inline.mq-status-want {
 	background: color-mix(in srgb, var(--color-cyan) 90%, black);
 	color: #fff;
 }
@@ -1150,6 +1124,11 @@ textarea.mq-sheet-text.mq-invalid {
 .mq-cover-small .mq-cover-more svg {
 	width: 11px;
 	height: 11px;
+}
+
+/* On a phone a table cover is too small for a button; a long press opens the same menu. */
+.is-mobile .mq-cover-small .mq-cover-more {
+	display: none;
 }
 
 /* --- Edit dialog: the statuses as one flow, in process order --- */
