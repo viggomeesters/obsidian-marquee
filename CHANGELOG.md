@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-13
+
+First release.
+
 ### Added
 
 - The cockpit: categories for series, films, anime, videos, games and books, each with a timeline, a shelf and a table, and a strip of what you are in the middle of.
@@ -13,3 +17,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - A template for new title notes, with placeholders such as `{{date}}`, `{{title}}` and `{{folder}}` (#3).
 - Optional online cover lookup (iTunes Search API, TVmaze, AniList, Steam, Wikipedia, YouTube thumbnails), off by default and only on click; exact title matches first (#5).
 - Video covers show whole, so a square channel avatar fits the 16:9 frame (#5).
+
+[Unreleased]: https://github.com/viggomeesters/obsidian-marquee/compare/0.1.0...HEAD
+[0.1.0]: https://github.com/viggomeesters/obsidian-marquee/releases/tag/0.1.0
