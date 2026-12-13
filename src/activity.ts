@@ -241,7 +241,8 @@ export type ActivityEvent =
 	| { kind: "added"; status: Status }
 	| { kind: "status"; status: Status; reason: string }
 	| { kind: "finished"; again: boolean; rating: number | null; review: string }
-	| { kind: "episode"; season: number | null; episode: number };
+	| { kind: "episode"; season: number | null; episode: number }
+	| { kind: "comment"; text: string };
 
 /** The bubble text for something that happened to a title. */
 export function activityText(
@@ -273,6 +274,8 @@ export function activityText(
 			if (event.review.trim()) text += `\n\n**Review:** ${event.review.trim()}`;
 			return text;
 		}
+		case "comment":
+			return event.text.trim();
 		case "episode": {
 			const code =
 				event.season !== null
