@@ -35,7 +35,6 @@ import type Marquee from "./main.ts";
 
 export const COCKPIT_VIEW = "marquee-cockpit";
 
-
 const VIEW_INFO: Record<ViewKind, { label: string; icon: string }> = {
 	timeline: { label: "Timeline", icon: "git-commit-vertical" },
 	shelf: { label: "Shelf", icon: "layout-grid" },

@@ -154,7 +154,6 @@ function placeholder(path: string, category: Category, name: string, status: Sta
 	};
 }
 
-/** Finish: the date (today by default) and an optional rating of one to five stars. */
 /** The icon for each status, shared by covers, chips and dialogs. */
 export const STATUS_ICON: Record<Status, string> = {
 	backlog: "inbox",
@@ -242,9 +241,11 @@ function sheet(
 	return { date, text, extra };
 }
 
-/** The date in the field, or today when it is empty or not a date. */
+/** The date in the field; today when it is empty, not a date or in the future. */
 function chosenDate(input: HTMLInputElement): string {
-	return toDateKey(input.value) ?? dateKey(new Date());
+	const today = dateKey(new Date());
+	const date = toDateKey(input.value) ?? today;
+	return date > today ? today : date;
 }
 
 /** Text that may not be empty: marks the field and keeps the dialog open. */
@@ -257,6 +258,7 @@ function required(input: HTMLTextAreaElement, what: string): string | null {
 	return null;
 }
 
+/** Finish: the date (today by default) and an optional rating of one to five stars. */
 export class FinishModal extends Modal {
 	private stars: number | null;
 	private form: Sheet | null = null;
