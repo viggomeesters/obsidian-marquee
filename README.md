@@ -16,7 +16,7 @@ An entertainment cockpit for Obsidian. Series, films, anime, videos, games and b
 - **Activity.** Optionally Marquee adds a dated bubble to the note for everything you do: added to the list, started, each episode, watched with stars and review. Bubble Vault's format, readable without it.
 - **Table.** A small database: sort by any column, filter by text and status, change a status in place.
 - **Now watching.** What you are in the middle of sits on top, with **+1 episode** and **Finish** one tap away.
-- **Quick actions.** Add a title, change its status, finish it with a date and a rating of one to five stars, or move one episode on. Right-click any title (or use **⋯**) for the menu.
+- **Quick actions.** Add a title, change its status (Marquee asks why, for the activity log), finish it with a date, a rating of one to five stars and a review, or move one episode on. Enter saves a dialog. Right-click any title (or use **⋯**) for the menu.
 - **Your notes, your properties.** One note per title. Marquee reads common property names from other plugins and imports, such as `author`, `reading_status` and `finished_date`, and writes back in the note's own vocabulary.
 - **Offline by default.** Covers are images in your vault. Online cover lookup is off until you turn it on (see *Privacy and access*).
 

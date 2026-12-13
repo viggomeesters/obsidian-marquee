@@ -6,7 +6,7 @@ import {
 	type ViewStateResult,
 	type WorkspaceLeaf,
 } from "obsidian";
-import { CoverModal, FinishModal } from "./modals.ts";
+import { CoverModal, FinishModal, StatusModal } from "./modals.ts";
 import {
 	CATEGORY_INFO,
 	filterRows,
@@ -591,7 +591,11 @@ export class Cockpit {
 					if (next === "done") {
 						select.value = title.status;
 						new FinishModal(this.plugin.app, this.plugin, title).open();
-					} else void this.plugin.setStatus(title, next);
+					} else {
+						// The dropdown shows the old status until the reason is saved.
+						select.value = title.status;
+						if (next !== title.status) new StatusModal(this.plugin.app, this.plugin, title, next).open();
+					}
 				});
 				return;
 			}
@@ -661,7 +665,9 @@ function titleMenu(plugin: Marquee, title: Title): Menu {
 			item
 				.setTitle(statusLabel(status, title.category))
 				.setChecked(title.status === status)
-				.onClick(() => void plugin.setStatus(title, status)),
+				.onClick(() => {
+					if (status !== title.status) new StatusModal(plugin.app, plugin, title, status).open();
+				}),
 		);
 	}
 	if (plugin.settings.coverLookup) {

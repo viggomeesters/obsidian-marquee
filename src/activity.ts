@@ -233,7 +233,7 @@ export function stars(rating: number): string {
 
 export type ActivityEvent =
 	| { kind: "added"; status: Status }
-	| { kind: "status"; status: Status }
+	| { kind: "status"; status: Status; reason: string }
 	| { kind: "finished"; again: boolean; rating: number | null; review: string }
 	| { kind: "episode"; season: number | null; episode: number };
 
@@ -249,8 +249,12 @@ export function activityText(
 			return nl
 				? `Op de lijst gezet: ${statusWord(event.status, category, language).toLowerCase()}.`
 				: `Added to the list: ${statusWord(event.status, category, language).toLowerCase()}.`;
-		case "status":
-			return `Status: ${statusWord(event.status, category, language).toLowerCase()}.`;
+		case "status": {
+			const text = `Status: ${statusWord(event.status, category, language).toLowerCase()}.`;
+			return event.reason.trim()
+				? `${text}\n\n**${nl ? "Reden" : "Reason"}:** ${event.reason.trim()}`
+				: text;
+		}
 		case "finished": {
 			const word = statusWord("done", category, language);
 			let text = event.again

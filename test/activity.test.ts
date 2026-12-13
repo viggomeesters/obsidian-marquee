@@ -53,7 +53,11 @@ test("what Marquee says", () => {
 		"Read. ★★★★½\n\n**Review:** Great.",
 	);
 	assert.equal(activityText({ kind: "episode", season: 2, episode: 5 }, "series", "nl"), "S2E5 gekeken.");
-	assert.equal(activityText({ kind: "status", status: "active" }, "game", "en"), "Status: playing.");
+	assert.equal(activityText({ kind: "status", status: "active", reason: "" }, "game", "en"), "Status: playing.");
+	assert.equal(
+		activityText({ kind: "status", status: "dropped", reason: " Lost interest. " }, "series", "nl"),
+		"Status: gestopt.\n\n**Reden:** Lost interest.",
+	);
 });
 
 test("a review is kept as the note's own words", () => {

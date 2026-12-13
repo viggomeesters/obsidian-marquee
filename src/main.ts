@@ -321,13 +321,13 @@ export default class Marquee extends Plugin {
 		}
 	}
 
-	setStatus(title: Title, status: Status): Promise<void> {
+	setStatus(title: Title, status: Status, reason = ""): Promise<void> {
 		const today = dateKey(new Date());
 		return this.report(
 			this.update(
 				title.path,
 				(fm) => applyStatus(fm, status, today),
-				() => (status === title.status ? null : { event: { kind: "status", status }, date: today }),
+				() => (status === title.status ? null : { event: { kind: "status", status, reason }, date: today }),
 			),
 			`${title.title}: ${statusLabel(status, title.category).toLowerCase()}`,
 		);
