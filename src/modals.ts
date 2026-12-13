@@ -4,6 +4,7 @@ import {
 	CATEGORY_INFO,
 	dateKey,
 	STATUSES,
+	statusHint,
 	statusLabel,
 	toDateKey,
 	type Category,
@@ -255,6 +256,7 @@ export class StatusModal extends Modal {
 		this.modalEl.addClass("mq-modal");
 		this.setTitle(`${this.item.title}: ${statusLabel(this.status, this.item.category).toLowerCase()}`);
 		const { contentEl } = this;
+		contentEl.createDiv({ cls: "mq-muted mq-status-hint", text: statusHint(this.status, this.item.category) });
 		let input: HTMLTextAreaElement | null = null;
 		new Setting(contentEl)
 			.setName("Reason")
