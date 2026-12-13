@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A review when you finish a title, kept in `review` (#9).
 - Changing a status asks for the reason, which goes into the activity bubble; Enter saves in this dialog and in Finish, Shift+Enter starts a new line (#11).
 - A status `waiting`: you want to go on, but the next season, book or update is not out yet; apart from `paused`, a break you take yourself (#15).
+- Shorter status names in the order a title goes through them, the same everywhere: To watch, Watching, Waiting, Paused, Completed, Dropped (To read and Reading, To play and Playing); a tooltip and the status dialog explain each one (#17).
 
 ### Fixed
 

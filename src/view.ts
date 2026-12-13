@@ -19,6 +19,8 @@ import {
 	shortDate,
 	sortRows,
 	STATUSES,
+	finishedWord,
+	statusHint,
 	statusLabel,
 	TABLE_COLUMNS,
 	timeline,
@@ -448,7 +450,11 @@ export class Cockpit {
 			const on = this.state.status === choice;
 			const chip = bar.createEl("button", {
 				cls: ["mq-status-chip", choice === "all" ? "" : `mq-status-${choice}`, on ? "is-active" : ""],
-				attr: { type: "button", "aria-pressed": String(on) },
+				attr: {
+					type: "button",
+					"aria-pressed": String(on),
+					title: choice === "all" ? "Every status" : statusHint(choice, this.state.category),
+				},
 			});
 			if (choice !== "all") setIcon(chip.createSpan({ cls: "mq-status-icon" }), STATUS_ICON[choice]);
 			chip.createSpan({
@@ -584,6 +590,7 @@ export class Cockpit {
 					select.createEl("option", {
 						value: s,
 						text: statusLabel(s, title.category),
+						attr: { title: statusHint(s, title.category) },
 					});
 				select.value = title.status;
 				select.addEventListener("change", () => {
@@ -726,7 +733,7 @@ function statusBadge(parent: HTMLElement, title: Title, iconOnly: boolean): HTML
 	const label = statusLabel(title.status, title.category);
 	const badge = parent.createDiv({
 		cls: ["mq-status-badge", `mq-status-${title.status}`, iconOnly ? "is-icon" : ""],
-		attr: { "aria-label": label, title: label },
+		attr: { "aria-label": label, title: `${label}: ${statusHint(title.status, title.category)}` },
 	});
 	setIcon(badge.createSpan({ cls: "mq-status-icon" }), STATUS_ICON[title.status]);
 	if (!iconOnly) badge.createSpan({ text: label });
@@ -890,7 +897,7 @@ export class TitleCardBlock extends MarkdownRenderChild {
 		if (title.added) dates.push(`Added ${longLabel(title.added)}`);
 		if (title.started && title.status !== "want") dates.push(`Started ${longLabel(title.started)}`);
 		for (const [i, date] of title.finishedLog.entries())
-			dates.push(`${statusLabel("done", title.category)}${i ? ` (${ordinal(i + 1)})` : ""} ${longLabel(date)}`);
+			dates.push(`${finishedWord(title.category)}${i ? ` (${ordinal(i + 1)})` : ""} ${longLabel(date)}`);
 		if (dates.length) info.createDiv({ cls: "mq-title-dates mq-muted", text: dates.join(" · ") });
 		if (title.review) info.createEl("blockquote", { cls: "mq-review", text: title.review });
 		const actions = info.createDiv({ cls: "mq-now-actions" });

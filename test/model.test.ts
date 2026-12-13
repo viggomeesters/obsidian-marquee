@@ -6,6 +6,9 @@ import {
 	parseProperties,
 } from "../src/config.ts";
 import {
+	STATUSES,
+	statusHint,
+	statusLabel,
 	applyFinish,
 	applyNextEpisode,
 	applyStatus,
@@ -129,7 +132,7 @@ test("timeline: newest first, grouped by year, undated done titles apart", () =>
 	assert.equal(shortDate("2026-12-10"), "10 Dec");
 });
 
-test("shelf groups by status, active first", () => {
+test("shelf groups by status in life-cycle order; names are short", () => {
 	const titles = [
 		toTitle("a.md", { media: "anime", title: "A", status: "want" }),
 		toTitle("b.md", { media: "anime", title: "B", status: "watching" }),
@@ -137,8 +140,13 @@ test("shelf groups by status, active first", () => {
 	].filter((t) => t !== null);
 	assert.deepEqual(
 		shelf(titles).map((g) => g.status),
-		["active", "want", "paused"],
+		["want", "active", "paused"],
 	);
+	assert.deepEqual(
+		STATUSES.map((s) => statusLabel(s, "book")),
+		["To read", "Reading", "Waiting", "Paused", "Completed", "Dropped"],
+	);
+	assert.match(statusHint("waiting", "series"), /new episodes/);
 });
 
 test("table: sort keeps empty values last, filter matches every word", () => {
