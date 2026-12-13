@@ -2,7 +2,8 @@
  * The timeline is the quiet centre: a thin rail, a date, a large cover with a
  * soft shadow, and a serif title with its maker underneath. */
 
-.mq-cockpit {
+.mq-cockpit,
+.mq-title-card-host {
 	--mq-serif: ui-serif, "New York", "Iowan Old Style", Charter, Georgia, serif;
 	--mq-rail: var(--background-modifier-border);
 	--mq-gap: var(--size-4-4);
@@ -290,7 +291,8 @@
 	padding-top: var(--size-4-1);
 }
 
-.mq-cockpit button.mq-chip {
+.mq-cockpit button.mq-chip,
+.mq-title-card-host button.mq-chip {
 	height: auto;
 	padding: 2px var(--size-4-2);
 	border-radius: 999px;
@@ -643,4 +645,260 @@
 
 .mq-table .mq-cover-small {
 	width: 26px;
+}
+
+/* --- Status: a label in the corner; titles still on the list are dimmed --- */
+
+.mq-status-badge {
+	position: absolute;
+	top: 6px;
+	left: 6px;
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	max-width: calc(100% - 12px);
+	padding: 1px 7px 1px 5px;
+	border-radius: 999px;
+	background: rgba(0, 0, 0, 0.62);
+	color: #fff;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 16px;
+	white-space: nowrap;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.mq-status-badge .mq-status-icon,
+.mq-status-chip .mq-status-icon {
+	display: inline-flex;
+}
+
+.mq-status-badge svg {
+	width: 11px;
+	height: 11px;
+}
+
+.mq-status-badge.mq-status-done {
+	background: rgba(var(--color-green-rgb), 0.92);
+}
+
+.mq-status-badge.mq-status-active {
+	background: rgba(var(--color-blue-rgb), 0.92);
+}
+
+.mq-status-badge.mq-status-paused {
+	background: rgba(var(--color-orange-rgb), 0.92);
+}
+
+.mq-status-badge.mq-status-dropped {
+	background: rgba(var(--color-red-rgb), 0.85);
+}
+
+.mq-status-badge.is-icon {
+	top: 2px;
+	left: 2px;
+	padding: 1px;
+}
+
+.mq-status-badge.is-icon svg {
+	width: 9px;
+	height: 9px;
+}
+
+.mq-cover-large .mq-status-badge.is-icon,
+.mq-cover-medium .mq-status-badge.is-icon {
+	padding: 2px;
+}
+
+/* Want: dimmed and a little grey, until you hover it. */
+.mq-cover.mq-status-want img,
+.mq-cover.mq-status-want.is-placeholder {
+	filter: saturate(0.55) brightness(0.78);
+	transition: filter 120ms ease;
+}
+
+.mq-cover.mq-status-want:hover img,
+.mq-cover.mq-status-want.is-placeholder:hover {
+	filter: none;
+}
+
+.mq-cover.mq-status-done {
+	outline: 2px solid rgba(var(--color-green-rgb), 0.7);
+	outline-offset: -2px;
+}
+
+.mq-cover-small.mq-status-done {
+	outline-width: 1px;
+	outline-offset: -1px;
+}
+
+.mq-status-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-1);
+	margin-bottom: var(--size-4-4);
+}
+
+.mq-cockpit button.mq-status-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	height: auto;
+	padding: 3px var(--size-4-3);
+	border-radius: 999px;
+	font-size: var(--font-ui-small);
+	box-shadow: none;
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+}
+
+.mq-cockpit button.mq-status-chip.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.mq-cockpit button.mq-status-chip.mq-status-done:not(.is-active) .mq-status-icon {
+	color: var(--color-green);
+}
+
+.mq-cockpit button.mq-status-chip.mq-status-active:not(.is-active) .mq-status-icon {
+	color: var(--color-blue);
+}
+
+.mq-status-chip svg {
+	width: 13px;
+	height: 13px;
+}
+
+.mq-year-tag {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+}
+
+.mq-card-sub .mq-year-tag::after {
+	content: " ·";
+}
+
+.mq-undated-year {
+	font-size: var(--font-ui-smaller);
+}
+
+/* --- Title card: the note's own title --- */
+
+.mq-title-card {
+	display: flex;
+	gap: var(--size-4-6);
+	align-items: flex-start;
+	margin: var(--size-4-2) 0 var(--size-4-6);
+	padding: var(--size-4-4);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	background: var(--background-secondary);
+}
+
+.mq-cover-card {
+	width: 160px;
+	box-shadow:
+		0 14px 28px rgba(0, 0, 0, 0.32),
+		0 4px 8px rgba(0, 0, 0, 0.22);
+	cursor: default;
+}
+
+.mq-cover-card.mq-cover-video {
+	width: 240px;
+}
+
+.mq-cover-card.mq-status-want img,
+.mq-cover-card.mq-status-want.is-placeholder {
+	filter: none;
+}
+
+.mq-cover-card.mq-status-done {
+	outline: none;
+}
+
+.mq-title-info {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	min-width: 0;
+}
+
+.mq-kicker {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.mq-kicker svg {
+	width: 13px;
+	height: 13px;
+}
+
+.mq-title-card .mq-title-name {
+	color: var(--text-normal);
+	font-family: var(--mq-serif);
+	font-size: 1.9em;
+	font-weight: 800;
+	line-height: 1.15;
+}
+
+.mq-title-year {
+	margin-left: 0.4em;
+	color: var(--text-muted);
+	font-weight: 400;
+}
+
+.mq-title-facts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.mq-status-badge.is-inline {
+	position: static;
+	font-size: var(--font-ui-smaller);
+	line-height: 20px;
+	padding: 1px 10px 1px 7px;
+}
+
+.mq-status-badge.is-inline.mq-status-want {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.mq-title-rating {
+	font-size: 1.15em;
+}
+
+.mq-verdict {
+	color: var(--text-normal);
+	font-weight: 600;
+}
+
+.mq-title-card .mq-review {
+	margin: 0;
+	padding-left: var(--size-4-3);
+	border-left: 3px solid var(--interactive-accent);
+	color: var(--text-normal);
+	font-style: italic;
+	white-space: pre-wrap;
+}
+
+.mq-review-input {
+	width: 100%;
+}
+
+@media (max-width: 560px) {
+	.mq-title-card {
+		flex-direction: column;
+	}
 }

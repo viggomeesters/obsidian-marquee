@@ -200,12 +200,15 @@ test("embed options and URI", () => {
 		category: "anime",
 		view: "timeline",
 		limit: 5,
+		card: false,
 	});
 	assert.deepEqual(parseEmbed("view: nope"), {
 		category: null,
 		view: null,
 		limit: null,
+		card: false,
 	});
+	assert.equal(parseEmbed("show: title").card, true);
 	assert.deepEqual(parseUri({}), { kind: "open", category: null });
 	assert.equal(parseUri({ title: "Dune" }).kind, "error");
 	const add = parseUri({ title: " Dune ", media: "movie", status: "watched" });

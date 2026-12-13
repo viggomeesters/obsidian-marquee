@@ -164,6 +164,7 @@ export const FIELD_ALIASES = {
 	rating: ["rating"],
 	cover: ["cover", "image", "poster"],
 	year: ["year", "publication_year", "release_year"],
+	review: ["review"],
 } as const;
 
 export interface Title {
@@ -184,6 +185,12 @@ export interface Title {
 	progress: string;
 	platform: string;
 	url: string;
+	/** A word or short verdict: "S-tier", "aanrader". */
+	verdict: string;
+	/** The person's own words about it. */
+	review: string;
+	/** The day it was put on the list. */
+	added: string | null;
 }
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})/;
@@ -350,6 +357,9 @@ export function toTitle(
 		progress: text(fm.progress),
 		platform: text(fm.platform),
 		url: text(fm.url),
+		verdict: text(fm.verdict),
+		review: text(first(fm, "review")),
+		added: toDateKey(fm.added),
 	};
 }
 
@@ -400,6 +410,7 @@ export function applyFinish(
 	fm: Frontmatter,
 	date: string,
 	stars: number | null,
+	review = "",
 ): void {
 	const key = fieldKey(fm, "finished");
 	const previous = toDateKey(fm[key]);
@@ -416,6 +427,7 @@ export function applyFinish(
 	fm[key] = date;
 	fm[fieldKey(fm, "status")] = statusValue(fm, "done");
 	if (stars !== null) fm[fieldKey(fm, "rating")] = stars;
+	if (review.trim()) fm[fieldKey(fm, "review")] = review.trim();
 }
 
 /** One episode further; a title not yet started becomes active. */
@@ -659,11 +671,13 @@ export interface EmbedOptions {
 	category: Category | null;
 	view: ViewKind | null;
 	limit: number | null;
+	/** `show: title`: the card of the note the block is in, instead of the cockpit. */
+	card: boolean;
 }
 
 /** `category: anime`, `view: timeline`, `limit: 5`, one per line; unknown lines are ignored. */
 export function parseEmbed(source: string): EmbedOptions {
-	const options: EmbedOptions = { category: null, view: null, limit: null };
+	const options: EmbedOptions = { category: null, view: null, limit: null, card: false };
 	for (const line of source.split("\n")) {
 		const match = /^\s*(\w+)\s*:\s*(.+?)\s*$/.exec(line);
 		if (!match) continue;
@@ -672,6 +686,7 @@ export function parseEmbed(source: string): EmbedOptions {
 			options.category = parseCategory(value);
 		else if (key === "view")
 			options.view = VIEWS.find((v) => v === value.toLowerCase()) ?? null;
+		else if (key === "show") options.card = value.toLowerCase() === "title";
 		else if (key === "limit") {
 			const n = Number(value);
 			options.limit = Number.isInteger(n) && n > 0 ? n : null;

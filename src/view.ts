@@ -33,6 +33,14 @@ import type Marquee from "./main.ts";
 
 export const COCKPIT_VIEW = "marquee-cockpit";
 
+const STATUS_ICON: Record<Status, string> = {
+	want: "bookmark",
+	active: "play",
+	paused: "pause",
+	done: "check",
+	dropped: "x",
+};
+
 const VIEW_INFO: Record<ViewKind, { label: string; icon: string }> = {
 	timeline: { label: "Timeline", icon: "git-commit-vertical" },
 	shelf: { label: "Shelf", icon: "layout-grid" },
@@ -130,7 +138,11 @@ export class Cockpit {
 		const titles = this.plugin.titles(this.state.category);
 		if (!this.fixed.category || !this.fixed.view) this.header(root, enabled);
 		const body = root.createDiv({ cls: "mq-body" });
-		if (this.state.view !== "table" && !this.fixed.view) this.now(body, titles);
+		// A status chosen elsewhere that this category does not have would leave the shelf empty.
+		if (this.state.status !== "all" && !titles.some((t) => t.status === this.state.status))
+			this.state.status = "all";
+		const filtering = this.state.view === "shelf" && this.state.status !== "all";
+		if (this.state.view !== "table" && !this.fixed.view && !filtering) this.now(body, titles);
 		if (this.state.view === "timeline") this.timeline(body, titles);
 		else if (this.state.view === "shelf") this.shelf(body, titles);
 		else this.table(body, titles);
@@ -208,24 +220,7 @@ export class Cockpit {
 		title: Title,
 		size: "large" | "medium" | "small",
 	): HTMLElement {
-		const frame = parent.createDiv({
-			cls: ["mq-cover", `mq-cover-${size}`, `mq-cover-${title.category}`],
-		});
-		const src = this.plugin.coverSrc(title);
-		if (src) {
-			frame.createEl("img", {
-				attr: { src, alt: "", loading: "lazy", draggable: "false" },
-			});
-		} else {
-			frame.addClass("is-placeholder");
-			frame.setCssProps({ "--mq-hue": String(hueOf(title.title)) });
-			frame.createDiv({
-				cls: "mq-cover-initials",
-				text: initials(title.title),
-			});
-			if (size !== "small")
-				frame.createDiv({ cls: "mq-cover-name", text: title.title });
-		}
+		const frame = coverFrame(this.plugin, parent, title, size);
 		frame.addEventListener("click", (event) => this.open(title, event));
 		return frame;
 	}
@@ -260,66 +255,7 @@ export class Cockpit {
 	}
 
 	private menu(title: Title): Menu {
-		const menu = new Menu();
-		menu.addItem((item) =>
-			item
-				.setTitle("Open note")
-				.setIcon("file-text")
-				.onClick(
-					() =>
-						void this.plugin.app.workspace.openLinkText(title.path, "", false),
-				),
-		);
-		menu.addSeparator();
-		if (title.status !== "done") {
-			menu.addItem((item) =>
-				item
-					.setTitle("Finish…")
-					.setIcon("check")
-					.onClick(() =>
-						new FinishModal(this.plugin.app, this.plugin, title).open(),
-					),
-			);
-		} else {
-			menu.addItem((item) =>
-				item
-					.setTitle("Finished again…")
-					.setIcon("repeat")
-					.onClick(() =>
-						new FinishModal(this.plugin.app, this.plugin, title).open(),
-					),
-			);
-		}
-		if (CATEGORY_INFO[title.category].episodic) {
-			menu.addItem((item) =>
-				item
-					.setTitle("Next episode")
-					.setIcon("plus")
-					.onClick(() => void this.plugin.nextEpisode(title)),
-			);
-		}
-		menu.addSeparator();
-		for (const status of STATUSES) {
-			if (status === "done") continue;
-			menu.addItem((item) =>
-				item
-					.setTitle(statusLabel(status, title.category))
-					.setChecked(title.status === status)
-					.onClick(() => void this.plugin.setStatus(title, status)),
-			);
-		}
-		if (this.plugin.settings.coverLookup) {
-			menu.addSeparator();
-			menu.addItem((item) =>
-				item
-					.setTitle("Find cover")
-					.setIcon("image")
-					.onClick(() =>
-						new CoverModal(this.plugin.app, this.plugin, title).open(),
-					),
-			);
-		}
-		return menu;
+		return titleMenu(this.plugin, title);
 	}
 
 	private attachMenu(el: HTMLElement, title: Title): void {
@@ -359,6 +295,7 @@ export class Cockpit {
 			this.cover(card, title, "small");
 			const text = card.createDiv({ cls: "mq-now-text" });
 			text.createDiv({ cls: "mq-now-title", text: title.title });
+			if (title.year) text.createDiv({ cls: "mq-muted", text: String(title.year) });
 			const progress = progressText(title);
 			if (progress) text.createDiv({ cls: "mq-muted", text: progress });
 			const actions = text.createDiv({ cls: "mq-now-actions" });
@@ -435,7 +372,7 @@ export class Cockpit {
 				if (entry.time > 1)
 					meta.createSpan({ cls: "mq-badge", text: ordinal(entry.time) });
 				if (title.year)
-					meta.createSpan({ cls: "mq-muted", text: String(title.year) });
+					meta.createSpan({ cls: "mq-year-tag", text: String(title.year) });
 				this.menuButton(text, title);
 			}
 		}
@@ -450,6 +387,7 @@ export class Cockpit {
 				this.attachMenu(item, title);
 				this.cover(item, title, "small");
 				item.createDiv({ cls: "mq-undated-title", text: title.title });
+				if (title.year) item.createDiv({ cls: "mq-muted mq-undated-year", text: String(title.year) });
 			}
 		}
 	}
@@ -466,8 +404,10 @@ export class Cockpit {
 			);
 			return;
 		}
+		if (!this.fixed.view) this.statusChips(section, titles);
 		for (const group of groups) {
-			if (group.status === "active" && !this.fixed.view) continue; // already in the strip above
+			if (this.state.status !== "all" && group.status !== this.state.status) continue;
+			if (group.status === "active" && !this.fixed.view && this.state.status === "all") continue; // already in the strip above
 			const head = section.createDiv({ cls: "mq-section-label" });
 			head.createSpan({ text: statusLabel(group.status, this.state.category) });
 			head.createSpan({ cls: "mq-count", text: String(group.titles.length) });
@@ -482,6 +422,7 @@ export class Cockpit {
 				const text = card.createDiv({ cls: "mq-card-text" });
 				text.createDiv({ cls: "mq-card-title", text: title.title });
 				const sub = text.createDiv({ cls: "mq-card-sub" });
+				if (title.year) sub.createSpan({ cls: "mq-year-tag", text: String(title.year) });
 				const detail =
 					group.status === "done" && title.finished
 						? datedLabel(title.finished)
@@ -490,6 +431,36 @@ export class Cockpit {
 				this.stars(sub, title.rating);
 				this.menuButton(card, title);
 			}
+		}
+	}
+
+	/** All · Want to watch · Watched …: the statuses this category has, with counts. */
+	private statusChips(parent: HTMLElement, titles: Title[]): void {
+		const bar = parent.createDiv({
+			cls: "mq-status-chips",
+			attr: { role: "group", "aria-label": "Status" },
+		});
+		const counts = new Map<Status, number>();
+		for (const t of titles) counts.set(t.status, (counts.get(t.status) ?? 0) + 1);
+		const choices: (Status | "all")[] = ["all", ...STATUSES.filter((s) => counts.has(s))];
+		for (const choice of choices) {
+			const on = this.state.status === choice;
+			const chip = bar.createEl("button", {
+				cls: ["mq-status-chip", choice === "all" ? "" : `mq-status-${choice}`, on ? "is-active" : ""],
+				attr: { type: "button", "aria-pressed": String(on) },
+			});
+			if (choice !== "all") setIcon(chip.createSpan({ cls: "mq-status-icon" }), STATUS_ICON[choice]);
+			chip.createSpan({
+				text: choice === "all" ? "All" : statusLabel(choice, this.state.category),
+			});
+			chip.createSpan({
+				cls: "mq-count",
+				text: String(choice === "all" ? titles.length : counts.get(choice) ?? 0),
+			});
+			chip.addEventListener("click", () => {
+				this.state.status = choice;
+				this.render();
+			});
 		}
 	}
 
@@ -643,6 +614,118 @@ export class Cockpit {
 	}
 }
 
+/** Open, finish, next episode, status and Find cover for one title. */
+function titleMenu(plugin: Marquee, title: Title): Menu {
+	const menu = new Menu();
+	menu.addItem((item) =>
+		item
+			.setTitle("Open note")
+			.setIcon("file-text")
+			.onClick(
+				() =>
+					void plugin.app.workspace.openLinkText(title.path, "", false),
+			),
+	);
+	menu.addSeparator();
+	if (title.status !== "done") {
+		menu.addItem((item) =>
+			item
+				.setTitle("Finish…")
+				.setIcon("check")
+				.onClick(() =>
+					new FinishModal(plugin.app, plugin, title).open(),
+				),
+		);
+	} else {
+		menu.addItem((item) =>
+			item
+				.setTitle("Finished again…")
+				.setIcon("repeat")
+				.onClick(() =>
+					new FinishModal(plugin.app, plugin, title).open(),
+				),
+		);
+	}
+	if (CATEGORY_INFO[title.category].episodic) {
+		menu.addItem((item) =>
+			item
+				.setTitle("Next episode")
+				.setIcon("plus")
+				.onClick(() => void plugin.nextEpisode(title)),
+		);
+	}
+	menu.addSeparator();
+	for (const status of STATUSES) {
+		if (status === "done") continue;
+		menu.addItem((item) =>
+			item
+				.setTitle(statusLabel(status, title.category))
+				.setChecked(title.status === status)
+				.onClick(() => void plugin.setStatus(title, status)),
+		);
+	}
+	if (plugin.settings.coverLookup) {
+		menu.addSeparator();
+		menu.addItem((item) =>
+			item
+				.setTitle("Find cover")
+				.setIcon("image")
+				.onClick(() =>
+					new CoverModal(plugin.app, plugin, title).open(),
+				),
+		);
+	}
+	return menu;
+}
+
+/**
+ * A cover with its status in the corner: a bookmark for want, a check for
+ * done. Titles still on the list are a little dimmed, so what you finished stands out.
+ */
+function coverFrame(
+	plugin: Marquee,
+	parent: HTMLElement,
+	title: Title,
+	size: "large" | "medium" | "small" | "card",
+): HTMLElement {
+	const frame = parent.createDiv({
+		cls: [
+			"mq-cover",
+			`mq-cover-${size}`,
+			`mq-cover-${title.category}`,
+			`mq-status-${title.status}`,
+		],
+	});
+	const src = plugin.coverSrc(title);
+	if (src) {
+		frame.createEl("img", {
+			attr: { src, alt: "", loading: "lazy", draggable: "false" },
+		});
+	} else {
+		frame.addClass("is-placeholder");
+		frame.setCssProps({ "--mq-hue": String(hueOf(title.title)) });
+		frame.createDiv({
+			cls: "mq-cover-initials",
+			text: initials(title.title),
+		});
+		if (size !== "small")
+			frame.createDiv({ cls: "mq-cover-name", text: title.title });
+	}
+	if (size !== "card") statusBadge(frame, title, size === "small");
+	return frame;
+}
+
+function statusBadge(parent: HTMLElement, title: Title, iconOnly: boolean): HTMLElement {
+	const label = statusLabel(title.status, title.category);
+	const badge = parent.createDiv({
+		cls: ["mq-status-badge", `mq-status-${title.status}`, iconOnly ? "is-icon" : ""],
+		attr: { "aria-label": label, title: label },
+	});
+	setIcon(badge.createSpan({ cls: "mq-status-icon" }), STATUS_ICON[title.status]);
+	if (!iconOnly) badge.createSpan({ text: label });
+	return badge;
+}
+
 /** "10 Dec", with the year when it is not this year: "30 Nov 2025". */
 function datedLabel(date: string): string {
 	return date.startsWith(String(new Date().getFullYear())) ? shortDate(date) : `${shortDate(date)} ${date.slice(0, 4)}`;
@@ -730,4 +813,108 @@ export class CockpitBlock extends MarkdownRenderChild {
 	onunload(): void {
 		this.cockpit.stop();
 	}
+}
+
+/**
+ * `show: title` in a `marquee` block: the note's own title as a card with
+ * poster, year, status, rating and review, and the quick actions.
+ */
+export class TitleCardBlock extends MarkdownRenderChild {
+	private unsubscribe: (() => void) | null = null;
+
+	constructor(
+		private readonly plugin: Marquee,
+		el: HTMLElement,
+		private readonly path: string,
+	) {
+		super(el);
+	}
+
+	onload(): void {
+		this.unsubscribe = this.plugin.onChange(() => this.render());
+		this.render();
+	}
+
+	onunload(): void {
+		this.unsubscribe?.();
+		this.unsubscribe = null;
+	}
+
+	private render(): void {
+		const root = this.containerEl;
+		root.empty();
+		root.addClass("mq-title-card-host");
+		const title = this.plugin.titleAt(this.path);
+		if (!title) {
+			root.createDiv({
+				cls: "mq-empty",
+				text: "This note is not a Marquee title yet: give it a media property, such as media: film.",
+			});
+			return;
+		}
+		const card = root.createDiv({ cls: ["mq-title-card", `mq-status-${title.status}`] });
+		const poster = coverFrame(this.plugin, card, title, "card");
+		poster.addEventListener("contextmenu", (event) => {
+			event.preventDefault();
+			titleMenu(this.plugin, title).showAtMouseEvent(event);
+		});
+		const info = card.createDiv({ cls: "mq-title-info" });
+		const kicker = info.createDiv({ cls: "mq-kicker" });
+		setIcon(kicker.createSpan({ cls: "mq-kicker-icon" }), CATEGORY_INFO[title.category].icon);
+		kicker.createSpan({ text: CATEGORY_INFO[title.category].label });
+		const name = info.createDiv({ cls: "mq-title-name mq-display" });
+		name.createSpan({ text: title.title });
+		if (title.year) name.createSpan({ cls: "mq-title-year", text: String(title.year) });
+		const sub = [title.creator, title.platform].filter(Boolean).join(" · ");
+		if (sub) info.createDiv({ cls: "mq-muted", text: sub });
+		const facts = info.createDiv({ cls: "mq-title-facts" });
+		statusBadge(facts, title, false).addClass("is-inline");
+		if (title.rating !== null) {
+			const rating = facts.createSpan({
+				cls: "mq-rating mq-title-rating",
+				attr: { "aria-label": `${title.rating} of 5 stars` },
+			});
+			rating.setText("★".repeat(Math.floor(title.rating)) + (title.rating % 1 ? "½" : ""));
+		}
+		if (title.verdict) facts.createSpan({ cls: "mq-badge mq-verdict", text: title.verdict });
+		const progress = progressText(title);
+		if (progress) facts.createSpan({ cls: "mq-muted", text: progress });
+		const dates: string[] = [];
+		if (title.added) dates.push(`Added ${longLabel(title.added)}`);
+		if (title.started && title.status !== "want") dates.push(`Started ${longLabel(title.started)}`);
+		for (const [i, date] of title.finishedLog.entries())
+			dates.push(`${statusLabel("done", title.category)}${i ? ` (${ordinal(i + 1)})` : ""} ${longLabel(date)}`);
+		if (dates.length) info.createDiv({ cls: "mq-title-dates mq-muted", text: dates.join(" · ") });
+		if (title.review) info.createEl("blockquote", { cls: "mq-review", text: title.review });
+		const actions = info.createDiv({ cls: "mq-now-actions" });
+		const finish = actions.createEl("button", {
+			cls: "mq-chip",
+			text: title.status === "done" ? "Finished again" : "Finish",
+			attr: { type: "button" },
+		});
+		finish.addEventListener("click", () =>
+			new FinishModal(this.plugin.app, this.plugin, title).open(),
+		);
+		if (CATEGORY_INFO[title.category].episodic) {
+			const next = actions.createEl("button", {
+				cls: "mq-chip",
+				text: "+1 episode",
+				attr: { type: "button" },
+			});
+			next.addEventListener("click", () => void this.plugin.nextEpisode(title));
+		}
+		const more = actions.createEl("button", {
+			cls: "mq-chip",
+			attr: { type: "button", "aria-label": "More actions" },
+		});
+		setIcon(more, "more-horizontal");
+		more.addEventListener("click", (event) =>
+			titleMenu(this.plugin, title).showAtMouseEvent(event),
+		);
+	}
+}
+
+/** "21 Nov 2026". */
+function longLabel(date: string): string {
+	return `${shortDate(date)} ${date.slice(0, 4)}`;
 }

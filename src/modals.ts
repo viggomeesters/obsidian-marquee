@@ -145,6 +145,9 @@ function placeholder(path: string, category: Category, name: string): Title {
 		progress: "",
 		platform: "",
 		url: "",
+		verdict: "",
+		review: "",
+		added: null,
 	};
 }
 
@@ -152,6 +155,7 @@ function placeholder(path: string, category: Category, name: string): Title {
 export class FinishModal extends Modal {
 	private date = dateKey(new Date());
 	private stars: number | null;
+	private review = "";
 
 	constructor(
 		app: App,
@@ -193,13 +197,23 @@ export class FinishModal extends Modal {
 			}
 		};
 		draw();
+		new Setting(contentEl)
+			.setName("Review")
+			.setDesc("Optional. Your own words; shown on the title card.")
+			.addTextArea((text) => {
+				text.inputEl.rows = 3;
+				text.inputEl.addClass("mq-review-input");
+				text.setPlaceholder("What did you think?").onChange((value) => {
+					this.review = value;
+				});
+			});
 		new Setting(contentEl).addButton((button) =>
 			button
 				.setButtonText("Finish")
 				.setCta()
 				.onClick(() => {
 					this.close();
-					void this.plugin.finish(this.item, this.date, this.stars);
+					void this.plugin.finish(this.item, this.date, this.stars, this.review);
 				}),
 		);
 	}
