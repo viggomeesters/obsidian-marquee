@@ -7,6 +7,7 @@ import {
 } from "../src/config.ts";
 import {
 	applyEdit,
+	correctFinish,
 	STATUSES,
 	statusHint,
 	statusLabel,
@@ -329,21 +330,41 @@ test("edit: status, stars, date and comment in one go", () => {
 	const before = toTitle("d.md", base)!;
 	// Same status, other date and stars, a comment: a corrected date, a rating and a comment.
 	let fm: Record<string, unknown> = { ...base };
-	let events = applyEdit(fm, before, { status: "done", date: "2026-11-21", rating: 5, text: "Still great.", again: false });
+	let events = applyEdit(fm, before, { status: "done", date: "2026-11-21", rating: 5, text: "Still great.", again: false, dateSet: true });
 	assert.deepEqual(events.map((e) => e.kind), ["corrected", "rating", "comment"]);
 	assert.equal(fm.finished, "2026-11-21");
 	assert.equal(fm.rating, 5);
 	// A rewatch keeps both dates; the text is the review.
 	fm = { ...base };
-	events = applyEdit(fm, before, { status: "done", date: "2026-12-01", rating: 4, text: "Better the second time.", again: true });
+	events = applyEdit(fm, before, { status: "done", date: "2026-12-01", rating: 4, text: "Better the second time.", again: true, dateSet: true });
 	assert.deepEqual(events.map((e) => e.kind), ["finished"]);
 	assert.deepEqual(fm.finished_log, ["2026-11-20", "2026-12-01"]);
 	assert.equal(fm.review, "Better the second time.");
 	// A new status: the text is the reason.
 	const want = toTitle("w.md", { media: "film", title: "W", status: "backlog" })!;
 	fm = { media: "film", title: "W", status: "backlog" };
-	events = applyEdit(fm, want, { status: "want", date: "2026-12-13", rating: null, text: "Friend says it is great", again: false });
+	events = applyEdit(fm, want, { status: "want", date: "2026-12-13", rating: null, text: "Friend says it is great", again: false, dateSet: true });
 	assert.deepEqual(events, [{ kind: "status", status: "want", reason: "Friend says it is great" }]);
 	// Nothing changed: no events.
-	assert.deepEqual(applyEdit({ ...base }, before, { status: "done", date: "2026-11-20", rating: 3, text: " ", again: false }), []);
+	assert.deepEqual(applyEdit({ ...base }, before, { status: "done", date: "2026-11-20", rating: 3, text: " ", again: false, dateSet: true }), []);
+});
+
+test("edit: a date filled in by the dialog never rewrites a completion date", () => {
+	const base = { media: "film", title: "X", status: "done", rating: 3 };
+	const before = toTitle("x.md", base)!;
+	const fm: Record<string, unknown> = { ...base };
+	const events = applyEdit(fm, before, { status: "done", date: "2026-12-13", rating: 3, text: "Note", again: false, dateSet: false });
+	assert.deepEqual(events.map((e) => e.kind), ["comment"]);
+	assert.equal(fm.finished, undefined);
+});
+
+test("edit: watched again is a rewatch, and finished stays the latest date", () => {
+	const base = { media: "film", title: "Y", status: "done", finished: "2026-11-20" };
+	const before = toTitle("y.md", base)!;
+	const events = applyEdit({ ...base }, before, { status: "done", date: "2026-12-01", rating: null, text: "", again: true, dateSet: true });
+	assert.equal(events[0].kind === "finished" && events[0].again, true);
+	const fm: Record<string, unknown> = { ...base, finished: "2026-12-01", finished_log: ["2026-11-20", "2026-12-01"] };
+	correctFinish(fm, "2026-11-20", "2026-11-22");
+	assert.equal(fm.finished, "2026-12-01");
+	assert.deepEqual(fm.finished_log, ["2026-11-22", "2026-12-01"]);
 });

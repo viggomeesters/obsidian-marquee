@@ -304,7 +304,10 @@ export class EditModal extends Modal {
 		const { date, text } = this;
 		if (!date || !text) return;
 		const changing = this.status !== this.item.status && this.status !== "done";
-		if (changing && !text.value.trim()) {
+		const review = this.status === "done" && (this.item.status !== "done" || this.again);
+		if (text.value.trim() && !review && !this.plugin.settings.activity.enabled)
+			new Notice("Marquee: activity bubbles are off, so the text is not saved. Turn them on in the settings.");
+		else if (changing && !text.value.trim()) {
 			text.addClass("mq-invalid");
 			text.focus();
 			new Notice("Write a reason first.");
@@ -317,6 +320,7 @@ export class EditModal extends Modal {
 			rating: this.rating,
 			text: text.value,
 			again: this.again,
+			dateSet: this.dateTouched,
 		});
 	}
 }

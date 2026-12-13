@@ -17,9 +17,7 @@ import { activityText, addBubble, type ActivityEvent } from "./activity.ts";
 import { downloadImage, type CoverCandidate } from "./covers.ts";
 import {
 	applyEdit,
-	applyFinish,
 	applyNextEpisode,
-	applyStatus,
 	CATEGORY_INFO,
 	clockTime,
 	dateKey,
@@ -28,13 +26,11 @@ import {
 	parseEmbed,
 	parseCategory,
 	parseUri,
-	statusLabel,
 	toTitle,
 	type Category,
 	type EditChange,
 	type EditEvent,
 	type Frontmatter,
-	type Status,
 	type Title,
 	type UriAdd,
 } from "./model.ts";
@@ -324,18 +320,6 @@ export default class Marquee extends Plugin {
 		}
 	}
 
-	/** A new status on `date` (today by default); its bubble carries the reason. */
-	setStatus(title: Title, status: Status, reason = "", date = dateKey(new Date())): Promise<void> {
-		return this.report(
-			this.update(
-				title.path,
-				(fm) => applyStatus(fm, status, date),
-				() => (status === title.status ? null : { event: { kind: "status", status, reason }, date }),
-			),
-			`${title.title}: ${statusLabel(status, title.category).toLowerCase()}`,
-		);
-	}
-
 	/** Status, stars, date and a comment in one go, with a bubble for each change. */
 	edit(title: Title, change: EditChange): Promise<void> {
 		let events: EditEvent[] = [];
@@ -348,34 +332,6 @@ export default class Marquee extends Plugin {
 				() => events.map((event) => ({ event, date: change.date })),
 			),
 			() => (events.length ? `${title.title}: saved` : `${title.title}: nothing changed`),
-		);
-	}
-
-	/** A comment as a bubble on `date`; nothing else in the note changes. */
-	addComment(title: Title, text: string, date: string): Promise<void> {
-		if (!this.settings.activity.enabled) {
-			new Notice("Marquee: turn on activity bubbles in the settings to add comments.");
-			return Promise.resolve();
-		}
-		return this.report(
-			this.queue(async () => {
-				const file = this.app.vault.getAbstractFileByPath(title.path);
-				if (!(file instanceof TFile)) throw new Error(`${title.path} no longer exists.`);
-				await this.addActivity(file, { event: { kind: "comment", text }, date }, title.category);
-			}),
-			`${title.title}: comment saved`,
-		);
-	}
-
-	finish(title: Title, date: string, stars: number | null, review = ""): Promise<void> {
-		const again = title.finishedLog.length > 0;
-		return this.report(
-			this.update(
-				title.path,
-				(fm) => applyFinish(fm, date, stars, review),
-				() => ({ event: { kind: "finished", again, rating: stars, review }, date }),
-			),
-			`${title.title}: finished`,
 		);
 	}
 

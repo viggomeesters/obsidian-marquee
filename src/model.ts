@@ -492,13 +492,18 @@ export function applyFinish(
 /** Moves the latest finish from `from` to `to`, also in `finished_log`: a corrected date, not a rewatch. */
 export function correctFinish(fm: Frontmatter, from: string | null, to: string): void {
 	const key = fieldKey(fm, "finished");
-	fm[key] = to;
-	if (!Array.isArray(fm.finished_log)) return;
+	if (!Array.isArray(fm.finished_log)) {
+		fm[key] = to;
+		return;
+	}
 	const log = fm.finished_log.map(toDateKey).filter((d): d is string => d !== null);
 	const at = from ? log.lastIndexOf(from) : -1;
 	if (at >= 0) log[at] = to;
 	else if (!log.includes(to)) log.push(to);
-	fm.finished_log = [...new Set(log)].sort();
+	const sorted = [...new Set(log)].sort();
+	fm.finished_log = sorted;
+	// `finished` stays the latest finish.
+	fm[key] = sorted[sorted.length - 1];
 }
 
 /** What the edit dialog asks to change; `date` is the day it happened. */
@@ -509,6 +514,8 @@ export interface EditChange {
 	text: string;
 	/** On a completed title: finished once more (a rewatch), not a corrected date. */
 	again: boolean;
+	/** The date was set by the person, not filled in; only then is a completion date corrected. */
+	dateSet: boolean;
 }
 
 /** One thing that happened, for the activity bubble. */
@@ -531,10 +538,15 @@ export function applyEdit(fm: Frontmatter, before: Title, change: EditChange): E
 	if (change.status === "done") {
 		if (before.status !== "done" || change.again) {
 			applyFinish(fm, change.date, change.rating, text);
-			events.push({ kind: "finished", again: before.finishedLog.length > 0, rating: change.rating, review: text });
+			events.push({
+				kind: "finished",
+				again: before.status === "done" || before.finishedLog.length > 0,
+				rating: change.rating,
+				review: text,
+			});
 			textUsed = true;
 			ratingUsed = change.rating !== null;
-		} else if (change.date !== before.finished) {
+		} else if (change.dateSet && change.date !== before.finished) {
 			correctFinish(fm, before.finished, change.date);
 			events.push({ kind: "corrected", to: change.date });
 		}
