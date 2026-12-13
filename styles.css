@@ -415,12 +415,6 @@
 	font-size: var(--font-ui-smaller);
 }
 
-.mq-cockpit button.mq-more {
-	align-self: flex-start;
-	padding: var(--size-2-1) 0;
-	color: var(--text-faint);
-}
-
 .mq-undated {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -475,20 +469,6 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--size-4-2);
-}
-
-.mq-card .mq-more {
-	position: absolute;
-	top: var(--size-4-1);
-	right: var(--size-4-1);
-	opacity: 0;
-	background: var(--background-primary);
-	border-radius: 50%;
-}
-
-.mq-card:hover .mq-more,
-.mq-card .mq-more:focus-visible {
-	opacity: 1;
 }
 
 /* --- Table --- */
@@ -874,7 +854,6 @@
 	padding: 1px 10px 1px 7px;
 }
 
-.mq-status-badge.is-inline.mq-status-want,
 .mq-status-badge.is-inline.mq-status-backlog {
 	background: var(--background-modifier-hover);
 	color: var(--text-normal);
@@ -937,12 +916,7 @@
 	color: var(--color-purple);
 }
 
-/* To watch: picked, so a clear accent; the backlog stays plain and dim. */
-.mq-status-badge.mq-status-want {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
-}
-
+/* The backlog stays plain and dim. */
 .mq-cover.mq-status-backlog img,
 .mq-cover.mq-status-backlog.is-placeholder {
 	filter: saturate(0.35) brightness(0.65);
@@ -952,7 +926,7 @@
 
 .mq-sheet {
 	--mq-serif: ui-serif, "New York", "Iowan Old Style", Charter, Georgia, serif;
-	width: min(480px, 92vw);
+	width: min(640px, 94vw);
 }
 
 .mq-sheet .modal-content {
@@ -1078,55 +1052,6 @@ textarea.mq-sheet-text.mq-invalid {
 	font-size: var(--font-ui-smaller);
 }
 
-.mq-sheet-statuses {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--size-4-1);
-}
-
-.mq-sheet button.mq-sheet-status {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	height: auto;
-	padding: 3px 10px 3px 7px;
-	border-radius: 999px;
-	box-shadow: none;
-	background: var(--background-modifier-hover);
-	color: var(--text-muted);
-	font-size: var(--font-ui-small);
-}
-
-.mq-sheet-status svg {
-	width: 13px;
-	height: 13px;
-}
-
-.mq-sheet button.mq-sheet-status.is-active {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
-}
-
-.mq-sheet button.mq-sheet-status.mq-status-done.is-active {
-	background: rgba(var(--color-green-rgb), 0.92);
-	color: #fff;
-}
-
-.mq-sheet button.mq-sheet-status.mq-status-waiting.is-active {
-	background: rgba(var(--color-purple-rgb), 0.92);
-	color: #fff;
-}
-
-.mq-sheet button.mq-sheet-status.mq-status-paused.is-active {
-	background: rgba(var(--color-orange-rgb), 0.92);
-	color: #fff;
-}
-
-.mq-sheet button.mq-sheet-status.mq-status-dropped.is-active {
-	background: rgba(var(--color-red-rgb), 0.85);
-	color: #fff;
-}
-
 .mq-sheet-again {
 	display: flex;
 	align-items: center;
@@ -1137,4 +1062,143 @@ textarea.mq-sheet-text.mq-invalid {
 
 .mq-sheet-again.is-hidden {
 	display: none;
+}
+
+/* --- One colour per status, used by badges, chips and the edit dialog --- */
+
+.mq-status-backlog { --mq-c: #7c7c84; }
+.mq-status-want { --mq-c: var(--color-cyan); }
+.mq-status-active { --mq-c: var(--color-blue); }
+.mq-status-waiting { --mq-c: var(--color-purple); }
+.mq-status-paused { --mq-c: var(--color-orange); }
+.mq-status-done { --mq-c: var(--color-green); }
+.mq-status-dropped { --mq-c: var(--color-red); }
+
+.mq-status-badge.mq-status-want {
+	background: color-mix(in srgb, var(--color-cyan) 90%, black);
+	color: #fff;
+}
+
+/* --- The actions button on every cover --- */
+
+.mq-cover-more {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border-radius: 999px;
+	background: rgba(0, 0, 0, 0.6);
+	color: #fff;
+	opacity: 0;
+	transition: opacity 120ms ease;
+}
+
+.mq-cover-more svg {
+	width: 14px;
+	height: 14px;
+}
+
+.mq-cover:hover .mq-cover-more,
+.mq-cover-more:focus-visible,
+.is-mobile .mq-cover-more {
+	opacity: 1;
+}
+
+.mq-cover-small .mq-cover-more {
+	top: 1px;
+	right: 1px;
+	width: 16px;
+	height: 16px;
+}
+
+.mq-cover-small .mq-cover-more svg {
+	width: 11px;
+	height: 11px;
+}
+
+/* On a phone a table cover is too small for a button; a long press opens the same menu. */
+.is-mobile .mq-cover-small .mq-cover-more {
+	display: none;
+}
+
+/* --- Edit dialog: the statuses as one flow, in process order --- */
+
+.mq-sheet-statuses {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 6px;
+}
+
+.mq-sheet button.mq-sheet-status {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	height: auto;
+	min-width: 0;
+	padding: 10px 4px 8px;
+	border: 1px solid color-mix(in srgb, var(--mq-c) 35%, transparent);
+	border-radius: var(--radius-m);
+	box-shadow: none;
+	background: color-mix(in srgb, var(--mq-c) 10%, transparent);
+	color: var(--text-normal);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.2;
+	text-align: center;
+	white-space: normal;
+}
+
+.mq-sheet button.mq-sheet-status .mq-status-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--mq-c) 22%, transparent);
+	color: var(--mq-c);
+}
+
+.mq-sheet button.mq-sheet-status svg {
+	width: 15px;
+	height: 15px;
+}
+
+.mq-sheet button.mq-sheet-status:hover {
+	background: color-mix(in srgb, var(--mq-c) 20%, transparent);
+}
+
+.mq-sheet button.mq-sheet-status.is-active {
+	border-color: var(--mq-c);
+	background: var(--mq-c);
+	color: #fff;
+	font-weight: 600;
+}
+
+.mq-sheet button.mq-sheet-status.is-active .mq-status-icon {
+	background: rgba(255, 255, 255, 0.22);
+	color: #fff;
+}
+
+.mq-sheet-cover {
+	width: 64px;
+}
+
+.mq-sheet-cover.mq-cover-video {
+	width: 96px;
+}
+
+.mq-sheet-title {
+	font-size: 1.6em;
+}
+
+@media (max-width: 560px) {
+	.mq-sheet-statuses {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
 }
