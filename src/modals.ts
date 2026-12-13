@@ -207,15 +207,76 @@ export class FinishModal extends Modal {
 					this.review = value;
 				});
 			});
+		new Setting(contentEl)
+			.setDesc("Enter saves; Shift+Enter starts a new line.")
+			.addButton((button) =>
+				button.setButtonText("Finish").setCta().onClick(() => this.submit()),
+			);
+		saveOnEnter(this.modalEl, () => this.submit());
+	}
+
+	private submit(): void {
+		this.close();
+		void this.plugin.finish(this.item, this.date, this.stars, this.review);
+	}
+}
+
+/** Enter (without Shift, outside an IME) anywhere in the dialog saves it. */
+function saveOnEnter(el: HTMLElement, save: () => void): void {
+	el.addEventListener("keydown", (event) => {
+		if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+		if ((event.target as HTMLElement | null)?.tagName === "BUTTON") return; // a focused button handles Enter itself
+		event.preventDefault();
+		save();
+	});
+}
+
+/** A new status with the reason for it; the reason goes into the activity bubble. */
+export class StatusModal extends Modal {
+	private reason = "";
+
+	constructor(
+		app: App,
+		private readonly plugin: Marquee,
+		private readonly item: Title,
+		private readonly status: Status,
+	) {
+		super(app);
+	}
+
+	onOpen(): void {
+		this.modalEl.addClass("mq-modal");
+		this.setTitle(`${this.item.title}: ${statusLabel(this.status, this.item.category).toLowerCase()}`);
+		const { contentEl } = this;
+		let input: HTMLTextAreaElement | null = null;
+		new Setting(contentEl)
+			.setName("Reason")
+			.setDesc("Why? It is saved as a bubble in the note. Enter saves; Shift+Enter starts a new line.")
+			.addTextArea((text) => {
+				input = text.inputEl;
+				text.inputEl.rows = 3;
+				text.inputEl.addClass("mq-review-input");
+				text.setPlaceholder("For example: lost interest after season 1").onChange((value) => {
+					this.reason = value;
+					input?.removeClass("mq-invalid");
+				});
+			});
 		new Setting(contentEl).addButton((button) =>
-			button
-				.setButtonText("Finish")
-				.setCta()
-				.onClick(() => {
-					this.close();
-					void this.plugin.finish(this.item, this.date, this.stars, this.review);
-				}),
+			button.setButtonText("Save").setCta().onClick(() => this.submit(input)),
 		);
+		saveOnEnter(this.modalEl, () => this.submit(input));
+		window.setTimeout(() => input?.focus(), 0);
+	}
+
+	private submit(input: HTMLTextAreaElement | null): void {
+		if (!this.reason.trim()) {
+			input?.addClass("mq-invalid");
+			input?.focus();
+			new Notice("Give a reason first.");
+			return;
+		}
+		this.close();
+		void this.plugin.setStatus(this.item, this.status, this.reason);
 	}
 }
 

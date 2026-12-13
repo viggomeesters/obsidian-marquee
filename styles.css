@@ -902,3 +902,7 @@
 		flex-direction: column;
 	}
 }
+
+.mq-review-input.mq-invalid {
+	border-color: var(--text-error);
+}
