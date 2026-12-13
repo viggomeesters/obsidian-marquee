@@ -732,7 +732,7 @@ function starRow(parent: HTMLElement, title: Title): HTMLElement | null {
 	const rating = title.rating ?? 0;
 	const el = parent.createSpan({
 		cls: ["mq-rating", title.rating === null ? "is-unrated" : ""],
-		attr: { "aria-label": title.rating === null ? "Not rated" : `${rating} of 5 stars` },
+		attr: { role: "img", "aria-label": title.rating === null ? "Not rated" : `${rating} of 5 stars` },
 	});
 	for (let n = 1; n <= 5; n++) {
 		const state = rating >= n ? "is-on" : rating >= n - 0.5 ? "is-half" : "is-off";
