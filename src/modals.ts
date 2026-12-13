@@ -1,4 +1,4 @@
-import { Modal, Notice, Setting, setIcon, type App } from "obsidian";
+import { Modal, Notice, Platform, Setting, setIcon, type App } from "obsidian";
 import { findCovers } from "./covers.ts";
 import {
 	CATEGORY_INFO,
@@ -224,9 +224,15 @@ export class FinishModal extends Modal {
 /** Enter (without Shift, outside an IME) anywhere in the dialog saves it. */
 function saveOnEnter(el: HTMLElement, save: () => void): void {
 	el.addEventListener("keydown", (event) => {
-		if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
-		if ((event.target as HTMLElement | null)?.tagName === "BUTTON") return; // a focused button handles Enter itself
+		// keyCode 229: iOS confirms an IME word with an Enter that is not marked as composing.
+		if (event.key !== "Enter" || event.shiftKey || event.isComposing || Reflect.get(event, "keyCode") === 229) return;
+		const target = event.target as HTMLElement | null;
+		// A focused button or the close button handles Enter itself.
+		if (target?.tagName === "BUTTON" || target?.classList.contains("modal-close-button")) return;
+		// On a phone the return key is the only way to start a new line.
+		if (Platform.isMobile && target?.tagName === "TEXTAREA") return;
 		event.preventDefault();
+		if (event.repeat) return;
 		save();
 	});
 }
