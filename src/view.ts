@@ -6,7 +6,7 @@ import {
 	type ViewStateResult,
 	type WorkspaceLeaf,
 } from "obsidian";
-import { CommentModal, CoverModal, FinishModal, STATUS_ICON, StatusModal } from "./modals.ts";
+import { CoverModal, EditModal, STATUS_ICON } from "./modals.ts";
 import {
 	CATEGORY_INFO,
 	filterRows,
@@ -313,7 +313,7 @@ export class Cockpit {
 				attr: { type: "button" },
 			});
 			finish.addEventListener("click", () =>
-				new FinishModal(this.plugin.app, this.plugin, title).open(),
+				new EditModal(this.plugin.app, this.plugin, title, "done").open(),
 			);
 		}
 	}
@@ -344,7 +344,7 @@ export class Cockpit {
 				attr: { type: "button" },
 			});
 			start.addEventListener("click", () =>
-				new StatusModal(this.plugin.app, this.plugin, title, "active").open(),
+				new EditModal(this.plugin.app, this.plugin, title, "active").open(),
 			);
 		}
 	}
@@ -623,11 +623,11 @@ export class Cockpit {
 					if (!next) return;
 					if (next === "done") {
 						select.value = title.status;
-						new FinishModal(this.plugin.app, this.plugin, title).open();
+						new EditModal(this.plugin.app, this.plugin, title, "done").open();
 					} else {
 						// The dropdown shows the old status until the reason is saved.
 						select.value = title.status;
-						if (next !== title.status) new StatusModal(this.plugin.app, this.plugin, title, next).open();
+						if (next !== title.status) new EditModal(this.plugin.app, this.plugin, title, next).open();
 					}
 				});
 				return;
@@ -663,13 +663,12 @@ function titleMenu(plugin: Marquee, title: Title): Menu {
 					void plugin.app.workspace.openLinkText(title.path, "", false),
 			),
 	);
-	if (plugin.settings.activity.enabled)
-		menu.addItem((item) =>
-			item
-				.setTitle("Add comment…")
-				.setIcon("message-square")
-				.onClick(() => new CommentModal(plugin.app, plugin, title).open()),
-		);
+	menu.addItem((item) =>
+		item
+			.setTitle("Edit…")
+			.setIcon("pencil")
+			.onClick(() => new EditModal(plugin.app, plugin, title).open()),
+	);
 	menu.addSeparator();
 	if (CATEGORY_INFO[title.category].episodic) {
 		menu.addItem((item) =>
@@ -683,17 +682,9 @@ function titleMenu(plugin: Marquee, title: Title): Menu {
 	for (const status of STATUSES) {
 		menu.addItem((item) =>
 			item
-				.setTitle(
-					status === "done" && title.status === "done"
-						? `${statusLabel(status, title.category)} again…`
-						: statusLabel(status, title.category),
-				)
+				.setTitle(statusLabel(status, title.category))
 				.setChecked(title.status === status)
-				.onClick(() => {
-					// Completed asks for the date, stars and review; it can happen again (a rewatch).
-					if (status === "done") new FinishModal(plugin.app, plugin, title).open();
-					else if (status !== title.status) new StatusModal(plugin.app, plugin, title, status).open();
-				}),
+				.onClick(() => new EditModal(plugin.app, plugin, title, status).open()),
 		);
 	}
 	if (plugin.settings.coverLookup) {
@@ -919,14 +910,12 @@ export class TitleCardBlock extends MarkdownRenderChild {
 		if (dates.length) info.createDiv({ cls: "mq-title-dates mq-muted", text: dates.join(" · ") });
 		if (title.review) info.createEl("blockquote", { cls: "mq-review", text: title.review });
 		const actions = info.createDiv({ cls: "mq-now-actions" });
-		const finish = actions.createEl("button", {
-			cls: "mq-chip",
-			text: title.status === "done" ? "Finished again" : "Finish",
+		const edit = actions.createEl("button", {
+			cls: "mq-chip mod-cta",
+			text: "Edit",
 			attr: { type: "button" },
 		});
-		finish.addEventListener("click", () =>
-			new FinishModal(this.plugin.app, this.plugin, title).open(),
-		);
+		edit.addEventListener("click", () => new EditModal(this.plugin.app, this.plugin, title).open());
 		if (CATEGORY_INFO[title.category].episodic) {
 			const next = actions.createEl("button", {
 				cls: "mq-chip",
@@ -934,10 +923,6 @@ export class TitleCardBlock extends MarkdownRenderChild {
 				attr: { type: "button" },
 			});
 			next.addEventListener("click", () => void this.plugin.nextEpisode(title));
-		}
-		if (this.plugin.settings.activity.enabled) {
-			const comment = actions.createEl("button", { cls: "mq-chip", text: "Comment", attr: { type: "button" } });
-			comment.addEventListener("click", () => new CommentModal(this.plugin.app, this.plugin, title).open());
 		}
 		const more = actions.createEl("button", {
 			cls: "mq-chip",

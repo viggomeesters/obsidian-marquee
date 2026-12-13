@@ -6,13 +6,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- Add a comment to a title from its menu or the title card: a bubble on the day you choose (#23).
+- Comments: a bubble on the day you choose, typed in the Edit dialog (#23).
 - Choose the date of a status change (#23).
-- *Completed* in the status menu; on a completed title it reads *Completed again…* (#23).
+- *Completed* in the status menu (#23).
 
 ### Changed
 
-- One compact dialog for a status, a comment and Finish: cover, title and status, a date, the text and Save, without the explanations (#23).
+- One *Edit* dialog for everything: pick the status, set the stars, change the date (the completion date of a completed title, or mark it completed again) and type a comment, a reason or a review, then save once. A bubble records each change. Menu items, the table dropdown and the cockpit buttons open it with that status chosen (#23, #25).
 - The shelf says when a title was completed: *Completed 13 Dec* (#23).
 
 ## [0.2.0] - 2026-12-13

@@ -16,6 +16,7 @@ import {
 import { activityText, addBubble, type ActivityEvent } from "./activity.ts";
 import { downloadImage, type CoverCandidate } from "./covers.ts";
 import {
+	applyEdit,
 	applyFinish,
 	applyNextEpisode,
 	applyStatus,
@@ -30,6 +31,8 @@ import {
 	statusLabel,
 	toTitle,
 	type Category,
+	type EditChange,
+	type EditEvent,
 	type Frontmatter,
 	type Status,
 	type Title,
@@ -257,20 +260,20 @@ export default class Marquee extends Plugin {
 	private update(
 		path: string,
 		change: (fm: Frontmatter) => void,
-		activity?: (fm: Frontmatter) => { event: ActivityEvent; date: string } | null,
+		activity?: (fm: Frontmatter) => { event: ActivityEvent; date: string } | { event: ActivityEvent; date: string }[] | null,
 	): Promise<void> {
 		return this.queue(async () => {
 			const file = this.app.vault.getAbstractFileByPath(path);
 			if (!(file instanceof TFile))
 				throw new Error(`${path} no longer exists.`);
-			let logged = null as { event: ActivityEvent; date: string } | null;
+			let logged: { event: ActivityEvent; date: string }[] = [];
 			await this.app.fileManager.processFrontMatter(file, (fm: Frontmatter) => {
 				change(fm);
-				logged = activity ? activity(fm) : null;
+				const result = activity ? activity(fm) : null;
+				logged = result === null ? [] : Array.isArray(result) ? result : [result];
 			});
-			if (!logged) return;
 			try {
-				await this.addActivity(file, logged);
+				for (const entry of logged) await this.addActivity(file, entry);
 			} catch (error) {
 				// The change itself is saved; only its bubble is missing.
 				console.error("Marquee: could not add a bubble", error);
@@ -330,6 +333,21 @@ export default class Marquee extends Plugin {
 				() => (status === title.status ? null : { event: { kind: "status", status, reason }, date }),
 			),
 			`${title.title}: ${statusLabel(status, title.category).toLowerCase()}`,
+		);
+	}
+
+	/** Status, stars, date and a comment in one go, with a bubble for each change. */
+	edit(title: Title, change: EditChange): Promise<void> {
+		let events: EditEvent[] = [];
+		return this.report(
+			this.update(
+				title.path,
+				(fm) => {
+					events = applyEdit(fm, title, change);
+				},
+				() => events.map((event) => ({ event, date: change.date })),
+			),
+			() => (events.length ? `${title.title}: saved` : `${title.title}: nothing changed`),
 		);
 	}
 

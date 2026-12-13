@@ -242,7 +242,9 @@ export type ActivityEvent =
 	| { kind: "status"; status: Status; reason: string }
 	| { kind: "finished"; again: boolean; rating: number | null; review: string }
 	| { kind: "episode"; season: number | null; episode: number }
-	| { kind: "comment"; text: string };
+	| { kind: "comment"; text: string }
+	| { kind: "corrected"; to: string }
+	| { kind: "rating"; rating: number | null };
 
 /** The bubble text for something that happened to a title. */
 export function activityText(
@@ -276,6 +278,14 @@ export function activityText(
 		}
 		case "comment":
 			return event.text.trim();
+		case "corrected": {
+			const day = longDate(event.to, language);
+			const lower = day.charAt(0).toLowerCase() + day.slice(1);
+			return nl ? `Datum afgerond aangepast naar ${lower}.` : `Completion date changed to ${day}.`;
+		}
+		case "rating":
+			if (event.rating === null) return nl ? "Beoordeling verwijderd." : "Rating removed.";
+			return nl ? `Beoordeling: ${stars(event.rating)}.` : `Rating: ${stars(event.rating)}.`;
 		case "episode": {
 			const code =
 				event.season !== null

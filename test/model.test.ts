@@ -6,6 +6,7 @@ import {
 	parseProperties,
 } from "../src/config.ts";
 import {
+	applyEdit,
 	STATUSES,
 	statusHint,
 	statusLabel,
@@ -321,4 +322,28 @@ test("backlog: tips go there first; to watch is the picked list", () => {
 	assert.equal(toTitle("x.md", { media: "film", status: "wishlist" })?.status, "backlog");
 	assert.equal(toTitle("x.md", { media: "film", status: "to watch" })?.status, "want");
 	assert.equal(parseUri({ title: "Dune", media: "film" }).kind === "add" && (parseUri({ title: "Dune", media: "film" }) as { add: { status: string } }).add.status, "backlog");
+});
+
+test("edit: status, stars, date and comment in one go", () => {
+	const base = { media: "film", title: "Dune", status: "done", finished: "2026-11-20", rating: 3 };
+	const before = toTitle("d.md", base)!;
+	// Same status, other date and stars, a comment: a corrected date, a rating and a comment.
+	let fm: Record<string, unknown> = { ...base };
+	let events = applyEdit(fm, before, { status: "done", date: "2026-11-21", rating: 5, text: "Still great.", again: false });
+	assert.deepEqual(events.map((e) => e.kind), ["corrected", "rating", "comment"]);
+	assert.equal(fm.finished, "2026-11-21");
+	assert.equal(fm.rating, 5);
+	// A rewatch keeps both dates; the text is the review.
+	fm = { ...base };
+	events = applyEdit(fm, before, { status: "done", date: "2026-12-01", rating: 4, text: "Better the second time.", again: true });
+	assert.deepEqual(events.map((e) => e.kind), ["finished"]);
+	assert.deepEqual(fm.finished_log, ["2026-11-20", "2026-12-01"]);
+	assert.equal(fm.review, "Better the second time.");
+	// A new status: the text is the reason.
+	const want = toTitle("w.md", { media: "film", title: "W", status: "backlog" })!;
+	fm = { media: "film", title: "W", status: "backlog" };
+	events = applyEdit(fm, want, { status: "want", date: "2026-12-13", rating: null, text: "Friend says it is great", again: false });
+	assert.deepEqual(events, [{ kind: "status", status: "want", reason: "Friend says it is great" }]);
+	// Nothing changed: no events.
+	assert.deepEqual(applyEdit({ ...base }, before, { status: "done", date: "2026-11-20", rating: 3, text: " ", again: false }), []);
 });
