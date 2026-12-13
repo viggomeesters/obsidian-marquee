@@ -113,10 +113,14 @@ const DAY_LINE = /^> \[!([\w-]+)\|(\d{4}-\d{2}-\d{2})\]/;
 function fenced(lines: string[]): boolean[] {
 	const result: boolean[] = [];
 	let fence: string | null = null;
-	for (const line of lines) {
+	let opener = -1;
+	for (const [i, line] of lines.entries()) {
 		const match = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
 		if (fence === null) {
-			if (match) fence = match[1];
+			if (match) {
+				fence = match[1];
+				opener = i;
+			}
 			result.push(match !== null);
 			continue;
 		}
@@ -124,6 +128,9 @@ function fenced(lines: string[]): boolean[] {
 			fence = null;
 		result.push(true);
 	}
+	// A fence never closed is a typo, not code: treat its lines as text, so a
+	// bubble never disappears into it and later headings still count.
+	if (fence !== null) for (let i = opener; i < result.length; i++) result[i] = false;
 	return result;
 }
 

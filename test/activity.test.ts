@@ -84,3 +84,10 @@ test("an empty note starts with the heading; an older day goes before the neares
 	note = addBubble(note, bubble("2026-12-03", "Mid"), en);
 	assert.ok(note.indexOf("> Mid") < note.indexOf("2026-12-05]"));
 });
+
+test("an unclosed fence does not swallow the bubble or later headings", () => {
+	const note = "## Activity\n\n> [!activity-day|2026-12-02] Wednesday 2 December 2026\n\n```\nfoo\n\n## Notes\n\nkeep\n";
+	const out = addBubble(note, bubble("2026-12-02", "Same day"), en);
+	assert.ok(out.indexOf("> Same day") < out.indexOf("## Notes"));
+	assert.ok(out.endsWith("## Notes\n\nkeep\n"));
+});
