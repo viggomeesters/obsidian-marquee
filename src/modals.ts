@@ -17,7 +17,7 @@ import type Marquee from "./main.ts";
 export class AddTitleModal extends Modal {
 	private title = "";
 	private creator = "";
-	private status: Status = "want";
+	private status: Status = "backlog";
 	private lookup: boolean;
 
 	constructor(
@@ -90,7 +90,7 @@ export class AddTitleModal extends Modal {
 			for (const s of STATUSES)
 				dropdown.addOption(s, statusLabel(s, this.category));
 			dropdown.setValue(this.status).onChange((value) => {
-				this.status = STATUSES.find((s) => s === value) ?? "want";
+				this.status = STATUSES.find((s) => s === value) ?? "backlog";
 			});
 		});
 	}
@@ -116,7 +116,7 @@ export class AddTitleModal extends Modal {
 				const title = this.plugin
 					.titles(add.category)
 					.find((t) => t.path === file.path) ?? {
-					...placeholder(file.path, add.category, add.title),
+					...placeholder(file.path, add.category, add.title, add.status),
 				};
 				new CoverModal(this.app, this.plugin, title).open();
 			}
@@ -128,14 +128,14 @@ export class AddTitleModal extends Modal {
 }
 
 /** A title just created, before the metadata cache has read it. */
-function placeholder(path: string, category: Category, name: string): Title {
+function placeholder(path: string, category: Category, name: string, status: Status): Title {
 	return {
 		path,
 		category,
 		title: name,
 		creator: "",
 		year: null,
-		status: "want",
+		status,
 		started: null,
 		finished: null,
 		finishedLog: [],

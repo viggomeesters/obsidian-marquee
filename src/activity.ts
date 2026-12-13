@@ -223,6 +223,7 @@ function statusWord(
 ): string {
 	const verb = VERB[language][CATEGORY_INFO[category].verb];
 	if (status === "paused") return language === "nl" ? "Gepauzeerd" : "Paused";
+	if (status === "backlog") return "Backlog";
 	if (status === "waiting") {
 		const nl = { watch: "Wacht op nieuwe afleveringen", play: "Wacht op een update", read: "Wacht op het volgende boek" };
 		const en = { watch: "Waiting for new episodes", play: "Waiting for an update", read: "Waiting for the next book" };
@@ -251,6 +252,7 @@ export function activityText(
 	const nl = language === "nl";
 	switch (event.kind) {
 		case "added":
+			if (event.status === "backlog") return nl ? "Op de backlog gezet." : "Added to the backlog.";
 			return nl
 				? `Op de lijst gezet: ${statusWord(event.status, category, language).toLowerCase()}.`
 				: `Added to the list: ${statusWord(event.status, category, language).toLowerCase()}.`;

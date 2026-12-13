@@ -54,7 +54,7 @@ cover: "[[moss-and-iron-cover.png]]"
 | Property | Meaning |
 | --- | --- |
 | `media` | `series`, `film`, `anime`, `video`, `game` or `book`. A note with this property is a title, wherever it lives. |
-| `status` | `want`, `active`, `waiting` (for new episodes, the next book or an update), `paused` (a break of your own), `done` or `dropped`. Words like `watching`, `to-read`, `read`, `on-hold` and `completed` are understood too. |
+| `status` | `backlog` (a tip, not chosen yet; where new titles start), `want` (picked to watch; shown as *Up next*), `active`, `waiting` (for new episodes, the next book or an update), `paused` (a break of your own), `done` or `dropped`. Words like `watching`, `to-read`, `read`, `on-hold` and `completed` are understood too. |
 | `started`, `finished` | Dates as `YYYY-MM-DD`. A finished date without a status counts as done. |
 | `finished_log` | Every finish when you watched or read it more than once; Marquee keeps it for you. |
 | `rating` | 1 to 5; halves are allowed. |
