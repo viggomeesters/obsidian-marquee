@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - A review when you finish a title, kept in `review` (#9).
 - Changing a status asks for the reason, which goes into the activity bubble; Enter saves in this dialog and in Finish, Shift+Enter starts a new line (#11).
 
+### Fixed
+
+- The reason and review fields use the full width of their dialog (#13).
+
 ## [0.1.0] - 2026-12-13
 
 First release.

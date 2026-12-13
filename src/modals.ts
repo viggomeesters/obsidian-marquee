@@ -199,6 +199,7 @@ export class FinishModal extends Modal {
 		draw();
 		new Setting(contentEl)
 			.setName("Review")
+			.setClass("mq-setting-stacked")
 			.setDesc("Optional. Your own words; shown on the title card.")
 			.addTextArea((text) => {
 				text.inputEl.rows = 3;
@@ -257,7 +258,8 @@ export class StatusModal extends Modal {
 		let input: HTMLTextAreaElement | null = null;
 		new Setting(contentEl)
 			.setName("Reason")
-			.setDesc("Why? It is saved as a bubble in the note. Enter saves; Shift+Enter starts a new line.")
+			.setClass("mq-setting-stacked")
+			.setDesc("Why? It is saved as a bubble in the note.")
 			.addTextArea((text) => {
 				input = text.inputEl;
 				text.inputEl.rows = 3;
@@ -267,9 +269,11 @@ export class StatusModal extends Modal {
 					input?.removeClass("mq-invalid");
 				});
 			});
-		new Setting(contentEl).addButton((button) =>
-			button.setButtonText("Save").setCta().onClick(() => this.submit(input)),
-		);
+		new Setting(contentEl)
+			.setDesc("Enter saves; Shift+Enter starts a new line.")
+			.addButton((button) =>
+				button.setButtonText("Save").setCta().onClick(() => this.submit(input)),
+			);
 		saveOnEnter(this.modalEl, () => this.submit(input));
 		window.setTimeout(() => input?.focus(), 0);
 	}
