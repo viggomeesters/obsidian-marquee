@@ -1202,3 +1202,40 @@ textarea.mq-sheet-text.mq-invalid {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }
+
+/* Five stars, the empty ones dimmed. */
+.mq-rating {
+	display: inline-flex;
+	gap: 1px;
+	letter-spacing: 0;
+}
+
+.mq-rating-star.is-on {
+	color: var(--color-yellow);
+}
+
+.mq-rating-star.is-half {
+	background: linear-gradient(90deg, var(--color-yellow) 50%, var(--text-faint) 50%);
+	background-clip: text;
+	-webkit-background-clip: text;
+	color: transparent;
+}
+
+.mq-rating-star.is-off {
+	color: var(--text-faint);
+	opacity: 0.55;
+}
+
+.mq-stars-input.is-hidden {
+	visibility: hidden;
+}
+
+.mq-card-sub {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.mq-card-sub .mq-year-tag::after {
+	content: none;
+}
