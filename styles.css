@@ -916,12 +916,7 @@
 	color: var(--color-purple);
 }
 
-/* To watch: picked, so a clear accent; the backlog stays plain and dim. */
-.mq-status-badge.mq-status-want {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
-}
-
+/* The backlog stays plain and dim. */
 .mq-cover.mq-status-backlog img,
 .mq-cover.mq-status-backlog.is-placeholder {
 	filter: saturate(0.35) brightness(0.65);
