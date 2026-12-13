@@ -13,6 +13,7 @@ import {
 	normalizeSettings,
 	type MarqueeSettings,
 } from "./config.ts";
+import { activityText, addBubble, type ActivityEvent } from "./activity.ts";
 import { downloadImage, type CoverCandidate } from "./covers.ts";
 import {
 	applyFinish,
@@ -23,6 +24,8 @@ import {
 	dateKey,
 	fieldKey,
 	newTitlePath,
+	parseEmbed,
+	parseCategory,
 	parseUri,
 	statusLabel,
 	toTitle,
@@ -35,7 +38,7 @@ import {
 import { AddTitleModal } from "./modals.ts";
 import { fillTemplate, type FilledTemplate, type TemplateValues } from "./template.ts";
 import { MarqueeSettingTab } from "./settings.ts";
-import { COCKPIT_VIEW, CockpitBlock, CockpitView } from "./view.ts";
+import { COCKPIT_VIEW, CockpitBlock, CockpitView, TitleCardBlock } from "./view.ts";
 
 export const URI_ACTION = "marquee";
 
@@ -49,7 +52,11 @@ export default class Marquee extends Plugin {
 		this.settings = normalizeSettings(await this.loadData());
 		this.registerView(COCKPIT_VIEW, (leaf) => new CockpitView(leaf, this));
 		this.registerMarkdownCodeBlockProcessor("marquee", (source, el, ctx) => {
-			ctx.addChild(new CockpitBlock(this, el, source));
+			ctx.addChild(
+				parseEmbed(source).card
+					? new TitleCardBlock(this, el, ctx.sourcePath)
+					: new CockpitBlock(this, el, source),
+			);
 		});
 		this.addRibbonIcon(
 			"clapperboard",
@@ -237,16 +244,58 @@ export default class Marquee extends Plugin {
 		return run;
 	}
 
+	/** The title at `path` as it is now, from the index. */
+	titleAt(path: string): Title | null {
+		if (!this.index) this.index = this.buildIndex();
+		return this.index.get(path) ?? null;
+	}
+
+	/**
+	 * Changes the note's properties, then (when activity is on) adds a bubble.
+	 * `activity` sees the properties after the change; null writes no bubble.
+	 */
 	private update(
 		path: string,
 		change: (fm: Frontmatter) => void,
+		activity?: (fm: Frontmatter) => { event: ActivityEvent; date: string } | null,
 	): Promise<void> {
 		return this.queue(async () => {
 			const file = this.app.vault.getAbstractFileByPath(path);
 			if (!(file instanceof TFile))
 				throw new Error(`${path} no longer exists.`);
-			await this.app.fileManager.processFrontMatter(file, change);
+			let logged: { event: ActivityEvent; date: string } | null = null;
+			await this.app.fileManager.processFrontMatter(file, (fm: Frontmatter) => {
+				change(fm);
+				logged = activity ? activity(fm) : null;
+			});
+			if (logged) await this.addActivity(file, logged);
 		});
+	}
+
+	/** Adds a bubble for what happened, at its own date; now when it is today, else an unknown time. */
+	private async addActivity(
+		file: TFile,
+		{ event, date }: { event: ActivityEvent; date: string },
+	): Promise<void> {
+		const settings = this.settings.activity;
+		if (!settings.enabled) return;
+		const category = this.titleAt(file.path)?.category ?? folderCategory(file.path, this.settings);
+		const media = parseCategory(this.app.metadataCache.getFileCache(file)?.frontmatter?.media) ?? category;
+		if (!media) return;
+		const now = new Date();
+		await this.app.vault.process(file, (text) =>
+			addBubble(
+				text,
+				{
+					date,
+					time: date === dateKey(now) ? clockTime(now) : null,
+					author: settings.author,
+					text: activityText(event, media, settings.language),
+					source: "Marquee",
+				},
+				settings,
+			),
+		);
 	}
 
 	private async report(work: Promise<unknown>, done: string | (() => string)): Promise<void> {
@@ -262,17 +311,25 @@ export default class Marquee extends Plugin {
 	}
 
 	setStatus(title: Title, status: Status): Promise<void> {
+		const today = dateKey(new Date());
 		return this.report(
-			this.update(title.path, (fm) =>
-				applyStatus(fm, status, dateKey(new Date())),
+			this.update(
+				title.path,
+				(fm) => applyStatus(fm, status, today),
+				() => (status === title.status ? null : { event: { kind: "status", status }, date: today }),
 			),
 			`${title.title}: ${statusLabel(status, title.category).toLowerCase()}`,
 		);
 	}
 
-	finish(title: Title, date: string, stars: number | null): Promise<void> {
+	finish(title: Title, date: string, stars: number | null, review = ""): Promise<void> {
+		const again = title.finishedLog.length > 0;
 		return this.report(
-			this.update(title.path, (fm) => applyFinish(fm, date, stars)),
+			this.update(
+				title.path,
+				(fm) => applyFinish(fm, date, stars, review),
+				() => ({ event: { kind: "finished", again, rating: stars, review }, date }),
+			),
 			`${title.title}: finished`,
 		);
 	}
@@ -280,9 +337,19 @@ export default class Marquee extends Plugin {
 	nextEpisode(title: Title): Promise<void> {
 		let episode = 0;
 		return this.report(
-			this.update(title.path, (fm) => {
-				episode = applyNextEpisode(fm, dateKey(new Date()));
-			}),
+			this.update(
+				title.path,
+				(fm) => {
+					episode = applyNextEpisode(fm, dateKey(new Date()));
+				},
+				(fm) => {
+					const season = Number(fm.season);
+					return {
+						event: { kind: "episode", season: Number.isInteger(season) && season > 0 ? season : null, episode },
+						date: dateKey(new Date()),
+					};
+				},
+			),
 			() => `${title.title}: episode ${episode}`,
 		);
 	}
@@ -348,6 +415,12 @@ export default class Marquee extends Plugin {
 				// No half-made title: remove the note again.
 				await this.app.fileManager.trashFile(file).catch(() => undefined);
 				throw error;
+			}
+			try {
+				await this.addActivity(file, { event: { kind: "added", status: add.status }, date: today });
+			} catch (error) {
+				// The note is fine without its first bubble.
+				console.error("Marquee: could not add the first bubble", error);
 			}
 			return { file, created: true };
 		});

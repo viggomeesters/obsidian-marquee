@@ -10,7 +10,10 @@ An entertainment cockpit for Obsidian. Series, films, anime, videos, games and b
 
 - **One cockpit, six categories.** Series, Films, Anime, Videos, Games and Books as buttons at the top, each with its count. Turn off what you do not use.
 - **Timeline.** Everything you finished, newest first, grouped by year: the date on a thin rail, a large cover with a soft shadow, the title in a bold serif and the maker underneath. A rewatch shows up twice.
-- **Shelf.** Covers grouped by status: up next, paused, done and dropped.
+- **Shelf.** Covers grouped by status: up next, paused, done and dropped, with a filter on top. Every cover carries its status in the corner (a bookmark for *want*, a check for *watched*), and titles still on the list are dimmed, so what you finished stands out.
+- **Release year.** On every cover, in the timeline and in the table.
+- **Title card.** Put a `marquee` block with `show: title` in a title note and it shows its poster, year, status, rating, verdict and review, with the quick actions.
+- **Activity.** Optionally Marquee adds a dated bubble to the note for everything you do: added to the list, started, each episode, watched with stars and review. Bubble Vault's format, readable without it.
 - **Table.** A small database: sort by any column, filter by text and status, change a status in place.
 - **Now watching.** What you are in the middle of sits on top, with **+1 episode** and **Finish** one tap away.
 - **Quick actions.** Add a title, change its status, finish it with a date and a rating of one to five stars, or move one episode on. Right-click any title (or use **⋯**) for the menu.
@@ -55,6 +58,8 @@ cover: "[[moss-and-iron-cover.png]]"
 | `started`, `finished` | Dates as `YYYY-MM-DD`. A finished date without a status counts as done. |
 | `finished_log` | Every finish when you watched or read it more than once; Marquee keeps it for you. |
 | `rating` | 1 to 5; halves are allowed. |
+| `review`, `verdict` | Your own words (asked when you finish) and a short verdict such as *S-tier*; both on the title card. |
+| `added` | The day it went on the list. |
 | `season`, `episode`, `progress` | Where you are. `progress` is free text, such as *Chapter 3*. |
 | `cover` | A link (`[[image.png]]`), a path relative to the note or the vault, or a web address. Without one you get a placeholder with initials. |
 | `creator`, `year`, `platform`, `url` | Optional details. `url` holds a YouTube link for a video. |
@@ -75,6 +80,33 @@ limit: 5
 
 `category` is one of the six categories, `view` is `timeline`, `shelf` or `table`, and `limit` caps the number of titles. An empty block shows the whole cockpit.
 
+In a title note, `show: title` shows that title as a card instead:
+
+````markdown
+```marquee
+show: title
+```
+````
+
+### Activity
+
+With **Write activity bubbles** on, every action adds a bubble to the note's `## Activity` section, on the day it happened: the finish date you pick, not the day you entered it. Bubbles go in date order; the time is shown when it was today and `—` otherwise. Nothing above the Activity section changes.
+
+```markdown
+## Activity
+
+> [!activity-day|2026-11-21] Saturday 21 November 2026
+
+> [!activity-message|human] Alex
+> Watched. ★★★★★
+>
+> **Review:** Slow start, then it really pulls you in.
+>
+> *— · Alex · Marquee*
+```
+
+The callouts are those of [Bubble Vault](https://github.com/viggomeesters/obsidian-bubble-vault); without it they show as ordinary callouts.
+
 ### Links
 
 For phone shortcuts and launchers:
@@ -90,10 +122,11 @@ For phone shortcuts and launchers:
 - **Properties for new notes**: extra `key: value` lines for your vault's own rules, such as `type: note`.
 - **Template for new notes**: a note whose properties and text are copied into every new title before Marquee adds its own properties. Placeholders: `{{date}}`, `{{time}}`, `{{title}}`, `{{media}}`, `{{category}}`, `{{creator}}`, `{{folder}}` (the note's folder), `{{folderUrl}}` (a `file://` link to it on desktop), `{{parent}}` and `{{parentName}}` (the category folder, one level up in the package layout). In the properties a value stays valid YAML. A missing template gives a plain note and a notice.
 - **Default view** and **Online cover lookup**.
+- **Activity**: write bubbles (off by default), the author name on them, English or Dutch text, and the callout names for a day and a bubble.
 
 ## Privacy and access
 
-Marquee reads the notes in your vault and writes only to title notes and the cover images you choose. It has no telemetry.
+Marquee reads the notes in your vault and writes only to title notes (their properties and, when Activity is on, a bubble at the end) and the cover images you choose. It has no telemetry.
 
 The network is used only when you turn on **Online cover lookup** and then click **Find cover**. Marquee then sends the title to:
 

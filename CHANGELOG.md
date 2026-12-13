@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- The release year on every cover, in the shelf, the timeline and the "now" strip (#9).
+- The status on every cover, a bookmark for want and a check for done, with titles still on the list dimmed, and a status filter on the shelf (#9).
+- A title card: `show: title` in a `marquee` block shows the note's poster, year, status, rating, verdict and review with the quick actions (#9).
+- Activity bubbles: optionally a dated bubble in the note for adding, a status change, each episode and finishing, with stars and review, in Bubble Vault's format; English or Dutch (#9).
+- A review when you finish a title, kept in `review` (#9).
+
 ## [0.1.0] - 2026-12-13
 
 First release.

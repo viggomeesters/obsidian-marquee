@@ -1,0 +1,248 @@
+// Activity bubbles: a dated log at the end of a title note, free of Obsidian.
+// The format is Bubble Vault's, so notes read the same with or without it:
+//
+//   ## Activity
+//
+//   > [!activity-day|2026-12-02] Wednesday 2 December 2026
+//
+//   > [!activity-message|human] Alex
+//   > Watched. ★★★★★
+//   >
+//   > *21:40 · Alex · Marquee*
+
+import { CATEGORY_INFO, type Category, type Status } from "./model.ts";
+
+export type ActivityLanguage = "en" | "nl";
+
+export interface ActivityFormat {
+	dayCallout: string;
+	messageCallout: string;
+	language: ActivityLanguage;
+}
+
+export interface Bubble {
+	/** YYYY-MM-DD: the day it happened, not the day it was written down. */
+	date: string;
+	/** HH:MM, or null when the time is not known (shown as —). */
+	time: string | null;
+	author: string;
+	text: string;
+	source: string;
+}
+
+const HEADING = "## Activity";
+
+const DAYS = {
+	en: [
+		"Sunday",
+		"Monday",
+		"Tuesday",
+		"Wednesday",
+		"Thursday",
+		"Friday",
+		"Saturday",
+	],
+	nl: [
+		"Zondag",
+		"Maandag",
+		"Dinsdag",
+		"Woensdag",
+		"Donderdag",
+		"Vrijdag",
+		"Zaterdag",
+	],
+};
+const MONTHS = {
+	en: [
+		"January",
+		"February",
+		"March",
+		"April",
+		"May",
+		"June",
+		"July",
+		"August",
+		"September",
+		"October",
+		"November",
+		"December",
+	],
+	nl: [
+		"januari",
+		"februari",
+		"maart",
+		"april",
+		"mei",
+		"juni",
+		"juli",
+		"augustus",
+		"september",
+		"oktober",
+		"november",
+		"december",
+	],
+};
+
+/** "Wednesday 2 December 2026" / "Woensdag 2 december 2026". */
+export function longDate(date: string, language: ActivityLanguage): string {
+	const [y, m, d] = date.split("-").map(Number);
+	const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+	return `${DAYS[language][weekday]} ${d} ${MONTHS[language][m - 1]} ${y}`;
+}
+
+export function dayHeader(date: string, format: ActivityFormat): string {
+	return `> [!${format.dayCallout}|${date}] ${longDate(date, format.language)}`;
+}
+
+/** One bubble as callout lines; blank lines in the text stay inside it. */
+export function bubbleLines(bubble: Bubble, format: ActivityFormat): string[] {
+	const clean = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
+	const lines = [`> [!${format.messageCallout}|human] ${clean(bubble.author)}`];
+	for (const line of bubble.text.trim().split(/\r?\n/))
+		lines.push(line.trim() ? `> ${line.trimEnd()}` : ">");
+	lines.push(
+		">",
+		`> *${bubble.time ?? "—"} · ${clean(bubble.author)} · ${clean(bubble.source)}*`,
+	);
+	return lines;
+}
+
+const DAY_LINE = /^> \[!([\w-]+)\|(\d{4}-\d{2}-\d{2})\]/;
+
+/**
+ * The note with the bubble added in date order: at the end of its day, or as
+ * a new day before the first later one. Adds `## Activity` at the end when the
+ * note has none. Text outside the Activity section is never touched.
+ */
+export function addBubble(
+	note: string,
+	bubble: Bubble,
+	format: ActivityFormat,
+): string {
+	const block = bubbleLines(bubble, format);
+	const eol = note.includes("\r\n") ? "\r\n" : "\n";
+	const lines = note.split(/\r?\n/);
+	const start = lines.findIndex((l) => l.trim() === HEADING);
+	if (start === -1) {
+		const body = note.replace(/\s+$/, "");
+		return [
+			body,
+			"",
+			HEADING,
+			"",
+			dayHeader(bubble.date, format),
+			"",
+			...block,
+			"",
+		].join(eol);
+	}
+	// The section ends at the next heading of the same or a higher level.
+	let end = lines.length;
+	for (let i = start + 1; i < lines.length; i++) {
+		if (/^#{1,2}\s/.test(lines[i])) {
+			end = i;
+			break;
+		}
+	}
+	const days: { date: string; line: number }[] = [];
+	for (let i = start + 1; i < end; i++) {
+		const match = DAY_LINE.exec(lines[i]);
+		if (match && match[1] === format.dayCallout)
+			days.push({ date: match[2], line: i });
+	}
+	const same = days.find((d) => d.date === bubble.date);
+	const later = days.find((d) => d.date > bubble.date);
+	let insertAt: number;
+	let insert: string[];
+	if (same) {
+		// After the last line of that day: just before the next day, or the end of the section.
+		const next = days.find((d) => d.line > same.line);
+		insertAt = lastContent(lines, same.line, next ? next.line : end) + 1;
+		insert = ["", ...block];
+	} else if (later) {
+		insertAt = later.line;
+		insert = [dayHeader(bubble.date, format), "", ...block, ""];
+	} else {
+		insertAt = lastContent(lines, start, end) + 1;
+		insert = ["", dayHeader(bubble.date, format), "", ...block];
+	}
+	lines.splice(insertAt, 0, ...insert);
+	return lines.join(eol);
+}
+
+/** The last non-blank line in [from, to). */
+function lastContent(lines: string[], from: number, to: number): number {
+	for (let i = to - 1; i > from; i--) if (lines[i].trim()) return i;
+	return from;
+}
+
+// --- What Marquee says ---
+
+const VERB = {
+	en: {
+		watch: { want: "Want to watch", active: "Watching", done: "Watched" },
+		play: { want: "Want to play", active: "Playing", done: "Played" },
+		read: { want: "Want to read", active: "Reading", done: "Read" },
+	},
+	nl: {
+		watch: { want: "Wil kijken", active: "Aan het kijken", done: "Gekeken" },
+		play: { want: "Wil spelen", active: "Aan het spelen", done: "Gespeeld" },
+		read: { want: "Wil lezen", active: "Aan het lezen", done: "Gelezen" },
+	},
+} as const;
+
+function statusWord(
+	status: Status,
+	category: Category,
+	language: ActivityLanguage,
+): string {
+	const verb = VERB[language][CATEGORY_INFO[category].verb];
+	if (status === "paused") return language === "nl" ? "Gepauzeerd" : "Paused";
+	if (status === "dropped") return language === "nl" ? "Gestopt" : "Dropped";
+	return verb[status];
+}
+
+export function stars(rating: number): string {
+	return "★".repeat(Math.floor(rating)) + (rating % 1 ? "½" : "");
+}
+
+export type ActivityEvent =
+	| { kind: "added"; status: Status }
+	| { kind: "status"; status: Status }
+	| { kind: "finished"; again: boolean; rating: number | null; review: string }
+	| { kind: "episode"; season: number | null; episode: number };
+
+/** The bubble text for something that happened to a title. */
+export function activityText(
+	event: ActivityEvent,
+	category: Category,
+	language: ActivityLanguage,
+): string {
+	const nl = language === "nl";
+	switch (event.kind) {
+		case "added":
+			return nl
+				? `Op de lijst gezet: ${statusWord(event.status, category, language).toLowerCase()}.`
+				: `Added to the list: ${statusWord(event.status, category, language).toLowerCase()}.`;
+		case "status":
+			return `Status: ${statusWord(event.status, category, language).toLowerCase()}.`;
+		case "finished": {
+			const word = statusWord("done", category, language);
+			let text = event.again
+				? nl
+					? `Opnieuw ${word.toLowerCase()}.`
+					: `${word} again.`
+				: `${word}.`;
+			if (event.rating !== null) text += ` ${stars(event.rating)}`;
+			if (event.review.trim()) text += `\n\n**Review:** ${event.review.trim()}`;
+			return text;
+		}
+		case "episode": {
+			const code =
+				event.season !== null
+					? `S${event.season}E${event.episode}`
+					: `${nl ? "Aflevering" : "Episode"} ${event.episode}`;
+			return nl ? `${code} gekeken.` : `Watched ${code}.`;
+		}
+	}
+}
