@@ -38,6 +38,7 @@ export const COCKPIT_VIEW = "marquee-cockpit";
 const STATUS_ICON: Record<Status, string> = {
 	want: "bookmark",
 	active: "play",
+	backlog: "inbox",
 	waiting: "hourglass",
 	paused: "pause",
 	done: "check",
@@ -285,7 +286,10 @@ export class Cockpit {
 	private now(parent: HTMLElement, titles: Title[]): void {
 		const active =
 			shelf(titles).find((g) => g.status === "active")?.titles ?? [];
-		if (!active.length) return;
+		if (!active.length) {
+			this.upNext(parent, titles);
+			return;
+		}
 		const section = parent.createDiv({ cls: "mq-now" });
 		section.createDiv({
 			cls: "mq-section-label",
@@ -320,6 +324,34 @@ export class Cockpit {
 			});
 			finish.addEventListener("click", () =>
 				new FinishModal(this.plugin.app, this.plugin, title).open(),
+			);
+		}
+	}
+
+	/** Nothing in progress: the hand-picked To watch list, one tap from starting. */
+	private upNext(parent: HTMLElement, titles: Title[]): void {
+		const picks = titles.filter((t) => t.status === "want");
+		if (!picks.length) return;
+		const section = parent.createDiv({ cls: "mq-now mq-up-next" });
+		const head = section.createDiv({ cls: "mq-section-label" });
+		head.createSpan({ text: "Up next" });
+		head.createSpan({ cls: "mq-count", text: String(picks.length) });
+		const strip = section.createDiv({ cls: "mq-now-strip" });
+		for (const title of picks) {
+			const card = strip.createDiv({ cls: "mq-now-card" });
+			this.attachMenu(card, title);
+			this.cover(card, title, "small");
+			const text = card.createDiv({ cls: "mq-now-text" });
+			text.createDiv({ cls: "mq-now-title", text: title.title });
+			if (title.year) text.createDiv({ cls: "mq-muted", text: String(title.year) });
+			const actions = text.createDiv({ cls: "mq-now-actions" });
+			const start = actions.createEl("button", {
+				cls: "mq-chip mod-cta",
+				text: "Start",
+				attr: { type: "button" },
+			});
+			start.addEventListener("click", () =>
+				new StatusModal(this.plugin.app, this.plugin, title, "active").open(),
 			);
 		}
 	}
@@ -895,7 +927,7 @@ export class TitleCardBlock extends MarkdownRenderChild {
 		if (progress) facts.createSpan({ cls: "mq-muted", text: progress });
 		const dates: string[] = [];
 		if (title.added) dates.push(`Added ${longLabel(title.added)}`);
-		if (title.started && title.status !== "want") dates.push(`Started ${longLabel(title.started)}`);
+		if (title.started && title.status !== "want" && title.status !== "backlog") dates.push(`Started ${longLabel(title.started)}`);
 		for (const [i, date] of title.finishedLog.entries())
 			dates.push(`${finishedWord(title.category)}${i ? ` (${ordinal(i + 1)})` : ""} ${longLabel(date)}`);
 		if (dates.length) info.createDiv({ cls: "mq-title-dates mq-muted", text: dates.join(" · ") });

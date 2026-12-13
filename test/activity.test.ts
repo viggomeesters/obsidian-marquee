@@ -102,3 +102,8 @@ test("waiting: wants to go on, the next part is not out yet", () => {
 	assert.equal(toTitle("x.md", { media: "anime", status: "wacht op vervolg" })?.status, "waiting");
 	assert.equal(toTitle("x.md", { media: "series", status: "hiatus" })?.status, "waiting");
 });
+
+test("a tip added to the backlog", () => {
+	assert.equal(activityText({ kind: "added", status: "backlog" }, "film", "nl"), "Op de backlog gezet.");
+	assert.equal(activityText({ kind: "status", status: "backlog", reason: "" }, "series", "en"), "Status: backlog.");
+});

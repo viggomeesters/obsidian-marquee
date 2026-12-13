@@ -38,7 +38,7 @@ test("a note with media is a title; one without is not", () => {
 	});
 	assert.equal(t?.category, "film");
 	assert.equal(t?.creator, "Denis Villeneuve");
-	assert.equal(t?.status, "want");
+	assert.equal(t?.status, "backlog"); // no status yet: a tip, not chosen
 	assert.equal(t?.rating, 4);
 });
 
@@ -144,7 +144,7 @@ test("shelf groups by status in life-cycle order; names are short", () => {
 	);
 	assert.deepEqual(
 		STATUSES.map((s) => statusLabel(s, "book")),
-		["To read", "Reading", "Waiting", "Paused", "Completed", "Dropped"],
+		["Backlog", "To read", "Reading", "Waiting", "Paused", "Completed", "Dropped"],
 	);
 	assert.match(statusHint("waiting", "series"), /new episodes/);
 });
@@ -314,4 +314,11 @@ test("cover names: exact match ignores case and punctuation", async () => {
 	assert.equal(sameName("Interstellar · Christopher Nolan · 2014", "interstellar"), true);
 	assert.equal(sameName("Ring of Fire (IMAX) · 2012", "Inception"), false);
 	assert.equal(sameName("Se7en", "Se7en"), true);
+});
+
+test("backlog: tips go there first; to watch is the picked list", () => {
+	assert.equal(toTitle("x.md", { media: "film", status: "backlog" })?.status, "backlog");
+	assert.equal(toTitle("x.md", { media: "film", status: "wishlist" })?.status, "backlog");
+	assert.equal(toTitle("x.md", { media: "film", status: "to watch" })?.status, "want");
+	assert.equal(parseUri({ title: "Dune", media: "film" }).kind === "add" && (parseUri({ title: "Dune", media: "film" }) as { add: { status: string } }).add.status, "backlog");
 });

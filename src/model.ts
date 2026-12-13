@@ -11,8 +11,12 @@ export const CATEGORIES = [
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-/** In the order a title goes through them: on the list, started, waiting or paused, completed or dropped. */
+/**
+ * In the order a title goes through them: a tip in the backlog, chosen to
+ * watch, started, waiting or paused, completed or dropped.
+ */
 export const STATUSES = [
+	"backlog",
 	"want",
 	"active",
 	"waiting",
@@ -103,6 +107,8 @@ export function statusLabel(status: Status, category: Category): string {
 	switch (status) {
 		case "active":
 			return ACTIVE_VERB[verb];
+		case "backlog":
+			return "Backlog";
 		case "want":
 			return WANT_VERB[verb];
 		case "done":
@@ -125,8 +131,10 @@ export function finishedWord(category: Category): string {
 export function statusHint(status: Status, category: Category): string {
 	const verb = CATEGORY_INFO[category].verb;
 	switch (status) {
+		case "backlog":
+			return "A tip or idea from friends, the internet or a list; not chosen yet.";
 		case "want":
-			return "On your list; not started yet.";
+			return `Picked to ${verb} next; shown in Up next when nothing is in progress.`;
 		case "active":
 			return `You are ${ACTIVE_VERB[verb].toLowerCase()} it now.`;
 		case "waiting":
@@ -166,10 +174,15 @@ const STATUS_WORDS: Record<string, Status> = {
 	"want-to-play": "want",
 	planned: "want",
 	plan: "want",
-	backlog: "want",
-	wishlist: "want",
-	later: "want",
 	todo: "want",
+	"up next": "want",
+	"up-next": "want",
+	backlog: "backlog",
+	wishlist: "backlog",
+	later: "backlog",
+	inbox: "backlog",
+	suggested: "backlog",
+	tip: "backlog",
 	waiting: "waiting",
 	"waiting-for-more": "waiting",
 	hiatus: "waiting",
@@ -382,7 +395,7 @@ export function toTitle(
 	if (finished && !log.includes(finished)) log.push(finished);
 	log.sort();
 	const statusValue = first(fm, "status");
-	const status = parseStatus(statusValue) ?? (finished ? "done" : "want");
+	const status = parseStatus(statusValue) ?? (finished ? "done" : "backlog");
 	const year = wholeNumber(first(fm, "year"));
 	return {
 		path,
@@ -426,6 +439,7 @@ export function statusValue(fm: Frontmatter, status: Status): string {
 		["read", "reading", "to-read"].includes(current)
 	) {
 		return {
+			backlog: "backlog",
 			active: "reading",
 			want: "to-read",
 			waiting: "waiting",
@@ -766,7 +780,7 @@ export function parseUri(
 			message:
 				"add a category: media=series, film, anime, video, game or book.",
 		};
-	const status = params.status ? parseStatus(params.status) : "want";
+	const status = params.status ? parseStatus(params.status) : "backlog";
 	if (!status)
 		return { kind: "error", message: `unknown status "${params.status}".` };
 	return {

@@ -713,13 +713,17 @@
 
 /* Want: dimmed and a little grey, until you hover it. */
 .mq-cover.mq-status-want img,
-.mq-cover.mq-status-want.is-placeholder {
+.mq-cover.mq-status-want.is-placeholder,
+.mq-cover.mq-status-backlog img,
+.mq-cover.mq-status-backlog.is-placeholder {
 	filter: saturate(0.55) brightness(0.78);
 	transition: filter 120ms ease;
 }
 
 .mq-cover.mq-status-want:hover img,
-.mq-cover.mq-status-want.is-placeholder:hover {
+.mq-cover.mq-status-want.is-placeholder:hover,
+.mq-cover.mq-status-backlog:hover img,
+.mq-cover.mq-status-backlog.is-placeholder:hover {
 	filter: none;
 }
 
@@ -811,7 +815,9 @@
 }
 
 .mq-cover-card.mq-status-want img,
-.mq-cover-card.mq-status-want.is-placeholder {
+.mq-cover-card.mq-status-want.is-placeholder,
+.mq-cover-card.mq-status-backlog img,
+.mq-cover-card.mq-status-backlog.is-placeholder {
 	filter: none;
 }
 
@@ -870,7 +876,8 @@
 	padding: 1px 10px 1px 7px;
 }
 
-.mq-status-badge.is-inline.mq-status-want {
+.mq-status-badge.is-inline.mq-status-want,
+.mq-status-badge.is-inline.mq-status-backlog {
 	background: var(--background-modifier-hover);
 	color: var(--text-normal);
 }
@@ -930,4 +937,15 @@
 
 .mq-cockpit button.mq-status-chip.mq-status-waiting:not(.is-active) .mq-status-icon {
 	color: var(--color-purple);
+}
+
+/* To watch: picked, so a clear accent; the backlog stays plain and dim. */
+.mq-status-badge.mq-status-want {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.mq-cover.mq-status-backlog img,
+.mq-cover.mq-status-backlog.is-placeholder {
+	filter: saturate(0.35) brightness(0.65);
 }

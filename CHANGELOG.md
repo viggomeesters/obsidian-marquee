@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Changing a status asks for the reason, which goes into the activity bubble; Enter saves in this dialog and in Finish, Shift+Enter starts a new line (#11).
 - A status `waiting`: you want to go on, but the next season, book or update is not out yet; apart from `paused`, a break you take yourself (#15).
 - Shorter status names in the order a title goes through them, the same everywhere: To watch, Watching, Waiting, Paused, Completed, Dropped (To read and Reading, To play and Playing); a tooltip and the status dialog explain each one (#17).
+- A status `backlog` before *To watch*: tips from friends, the internet or other lists land there first; new titles start in the backlog. *To watch* is the list you picked yourself, and when nothing is in progress the cockpit shows it as *Up next* with a Start button (#19).
 
 ### Fixed
 

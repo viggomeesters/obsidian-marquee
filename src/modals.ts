@@ -17,7 +17,7 @@ import type Marquee from "./main.ts";
 export class AddTitleModal extends Modal {
 	private title = "";
 	private creator = "";
-	private status: Status = "want";
+	private status: Status = "backlog";
 	private lookup: boolean;
 
 	constructor(
@@ -90,7 +90,7 @@ export class AddTitleModal extends Modal {
 			for (const s of STATUSES)
 				dropdown.addOption(s, statusLabel(s, this.category));
 			dropdown.setValue(this.status).onChange((value) => {
-				this.status = STATUSES.find((s) => s === value) ?? "want";
+				this.status = STATUSES.find((s) => s === value) ?? "backlog";
 			});
 		});
 	}
