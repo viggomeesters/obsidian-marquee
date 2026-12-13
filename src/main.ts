@@ -321,15 +321,31 @@ export default class Marquee extends Plugin {
 		}
 	}
 
-	setStatus(title: Title, status: Status, reason = ""): Promise<void> {
-		const today = dateKey(new Date());
+	/** A new status on `date` (today by default); its bubble carries the reason. */
+	setStatus(title: Title, status: Status, reason = "", date = dateKey(new Date())): Promise<void> {
 		return this.report(
 			this.update(
 				title.path,
-				(fm) => applyStatus(fm, status, today),
-				() => (status === title.status ? null : { event: { kind: "status", status, reason }, date: today }),
+				(fm) => applyStatus(fm, status, date),
+				() => (status === title.status ? null : { event: { kind: "status", status, reason }, date }),
 			),
 			`${title.title}: ${statusLabel(status, title.category).toLowerCase()}`,
+		);
+	}
+
+	/** A comment as a bubble on `date`; nothing else in the note changes. */
+	addComment(title: Title, text: string, date: string): Promise<void> {
+		if (!this.settings.activity.enabled) {
+			new Notice("Marquee: turn on activity bubbles in the settings to add comments.");
+			return Promise.resolve();
+		}
+		return this.report(
+			this.queue(async () => {
+				const file = this.app.vault.getAbstractFileByPath(title.path);
+				if (!(file instanceof TFile)) throw new Error(`${title.path} no longer exists.`);
+				await this.addActivity(file, { event: { kind: "comment", text }, date }, title.category);
+			}),
+			`${title.title}: comment saved`,
 		);
 	}
 

@@ -107,3 +107,7 @@ test("a tip added to the backlog", () => {
 	assert.equal(activityText({ kind: "added", status: "backlog" }, "film", "nl"), "Op de backlog gezet.");
 	assert.equal(activityText({ kind: "status", status: "backlog", reason: "" }, "series", "en"), "Status: backlog.");
 });
+
+test("a comment is the text itself", () => {
+	assert.equal(activityText({ kind: "comment", text: "  Season 2 trailer is out.  " }, "series", "nl"), "Season 2 trailer is out.");
+});

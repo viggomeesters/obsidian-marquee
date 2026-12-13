@@ -6,7 +6,7 @@ import {
 	type ViewStateResult,
 	type WorkspaceLeaf,
 } from "obsidian";
-import { CoverModal, FinishModal, StatusModal } from "./modals.ts";
+import { CommentModal, CoverModal, FinishModal, STATUS_ICON, StatusModal } from "./modals.ts";
 import {
 	CATEGORY_INFO,
 	filterRows,
@@ -35,15 +35,6 @@ import type Marquee from "./main.ts";
 
 export const COCKPIT_VIEW = "marquee-cockpit";
 
-const STATUS_ICON: Record<Status, string> = {
-	want: "bookmark",
-	active: "play",
-	backlog: "inbox",
-	waiting: "hourglass",
-	paused: "pause",
-	done: "check",
-	dropped: "x",
-};
 
 const VIEW_INFO: Record<ViewKind, { label: string; icon: string }> = {
 	timeline: { label: "Timeline", icon: "git-commit-vertical" },
@@ -463,7 +454,7 @@ export class Cockpit {
 				if (title.year) sub.createSpan({ cls: "mq-year-tag", text: String(title.year) });
 				const detail =
 					group.status === "done" && title.finished
-						? datedLabel(title.finished)
+						? `${statusLabel("done", title.category)} ${datedLabel(title.finished)}`
 						: progressText(title) || title.creator;
 				if (detail) sub.createSpan({ cls: "mq-muted", text: detail });
 				this.stars(sub, title.rating);
@@ -673,26 +664,14 @@ function titleMenu(plugin: Marquee, title: Title): Menu {
 					void plugin.app.workspace.openLinkText(title.path, "", false),
 			),
 	);
+	if (plugin.settings.activity.enabled)
+		menu.addItem((item) =>
+			item
+				.setTitle("Add comment…")
+				.setIcon("message-square")
+				.onClick(() => new CommentModal(plugin.app, plugin, title).open()),
+		);
 	menu.addSeparator();
-	if (title.status !== "done") {
-		menu.addItem((item) =>
-			item
-				.setTitle("Finish…")
-				.setIcon("check")
-				.onClick(() =>
-					new FinishModal(plugin.app, plugin, title).open(),
-				),
-		);
-	} else {
-		menu.addItem((item) =>
-			item
-				.setTitle("Finished again…")
-				.setIcon("repeat")
-				.onClick(() =>
-					new FinishModal(plugin.app, plugin, title).open(),
-				),
-		);
-	}
 	if (CATEGORY_INFO[title.category].episodic) {
 		menu.addItem((item) =>
 			item
@@ -703,13 +682,18 @@ function titleMenu(plugin: Marquee, title: Title): Menu {
 	}
 	menu.addSeparator();
 	for (const status of STATUSES) {
-		if (status === "done") continue;
 		menu.addItem((item) =>
 			item
-				.setTitle(statusLabel(status, title.category))
+				.setTitle(
+					status === "done" && title.status === "done"
+						? `${statusLabel(status, title.category)} again…`
+						: statusLabel(status, title.category),
+				)
 				.setChecked(title.status === status)
 				.onClick(() => {
-					if (status !== title.status) new StatusModal(plugin.app, plugin, title, status).open();
+					// Completed asks for the date, stars and review; it can happen again (a rewatch).
+					if (status === "done") new FinishModal(plugin.app, plugin, title).open();
+					else if (status !== title.status) new StatusModal(plugin.app, plugin, title, status).open();
 				}),
 		);
 	}
@@ -951,6 +935,10 @@ export class TitleCardBlock extends MarkdownRenderChild {
 				attr: { type: "button" },
 			});
 			next.addEventListener("click", () => void this.plugin.nextEpisode(title));
+		}
+		if (this.plugin.settings.activity.enabled) {
+			const comment = actions.createEl("button", { cls: "mq-chip", text: "Comment", attr: { type: "button" } });
+			comment.addEventListener("click", () => new CommentModal(this.plugin.app, this.plugin, title).open());
 		}
 		const more = actions.createEl("button", {
 			cls: "mq-chip",
