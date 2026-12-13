@@ -138,7 +138,11 @@ export class Cockpit {
 		const titles = this.plugin.titles(this.state.category);
 		if (!this.fixed.category || !this.fixed.view) this.header(root, enabled);
 		const body = root.createDiv({ cls: "mq-body" });
-		if (this.state.view !== "table" && !this.fixed.view) this.now(body, titles);
+		// A status chosen elsewhere that this category does not have would leave the shelf empty.
+		if (this.state.status !== "all" && !titles.some((t) => t.status === this.state.status))
+			this.state.status = "all";
+		const filtering = this.state.view === "shelf" && this.state.status !== "all";
+		if (this.state.view !== "table" && !this.fixed.view && !filtering) this.now(body, titles);
 		if (this.state.view === "timeline") this.timeline(body, titles);
 		else if (this.state.view === "shelf") this.shelf(body, titles);
 		else this.table(body, titles);

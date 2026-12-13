@@ -109,10 +109,29 @@ export function bubbleLines(bubble: Bubble, format: ActivityFormat): string[] {
 
 const DAY_LINE = /^> \[!([\w-]+)\|(\d{4}-\d{2}-\d{2})\]/;
 
+/** For each line, whether it is inside (or opens or closes) a ``` or ~~~ code fence. */
+function fenced(lines: string[]): boolean[] {
+	const result: boolean[] = [];
+	let fence: string | null = null;
+	for (const line of lines) {
+		const match = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+		if (fence === null) {
+			if (match) fence = match[1];
+			result.push(match !== null);
+			continue;
+		}
+		if (match && match[1][0] === fence[0] && match[1].length >= fence.length && line.trim() === match[1])
+			fence = null;
+		result.push(true);
+	}
+	return result;
+}
+
 /**
- * The note with the bubble added in date order: at the end of its day, or as
- * a new day before the first later one. Adds `## Activity` at the end when the
- * note has none. Text outside the Activity section is never touched.
+ * The note with the bubble added in date order (days run oldest first, as in
+ * Bubble Vault): at the end of its day, or as a new day before the nearest
+ * later one. Adds `## Activity` at the end when the note has none. Text
+ * outside the Activity section and anything in a code fence is never touched.
  */
 export function addBubble(
 	note: string,
@@ -122,36 +141,35 @@ export function addBubble(
 	const block = bubbleLines(bubble, format);
 	const eol = note.includes("\r\n") ? "\r\n" : "\n";
 	const lines = note.split(/\r?\n/);
-	const start = lines.findIndex((l) => l.trim() === HEADING);
+	const code = fenced(lines);
+	// The last real Activity heading: a sample inside a code block does not count.
+	let start = -1;
+	for (let i = 0; i < lines.length; i++)
+		if (!code[i] && lines[i].trim() === HEADING) start = i;
 	if (start === -1) {
 		const body = note.replace(/\s+$/, "");
-		return [
-			body,
-			"",
-			HEADING,
-			"",
-			dayHeader(bubble.date, format),
-			"",
-			...block,
-			"",
-		].join(eol);
+		const section = [HEADING, "", dayHeader(bubble.date, format), "", ...block, ""];
+		return (body ? [body, "", ...section] : section).join(eol);
 	}
 	// The section ends at the next heading of the same or a higher level.
 	let end = lines.length;
 	for (let i = start + 1; i < lines.length; i++) {
-		if (/^#{1,2}\s/.test(lines[i])) {
+		if (!code[i] && /^#{1,2}\s/.test(lines[i])) {
 			end = i;
 			break;
 		}
 	}
 	const days: { date: string; line: number }[] = [];
 	for (let i = start + 1; i < end; i++) {
-		const match = DAY_LINE.exec(lines[i]);
+		const match = code[i] ? null : DAY_LINE.exec(lines[i]);
 		if (match && match[1] === format.dayCallout)
 			days.push({ date: match[2], line: i });
 	}
 	const same = days.find((d) => d.date === bubble.date);
-	const later = days.find((d) => d.date > bubble.date);
+	// The nearest later day by date, also when an older log is not in order.
+	const later = days
+		.filter((d) => d.date > bubble.date)
+		.sort((a, b) => (a.date === b.date ? a.line - b.line : a.date < b.date ? -1 : 1))[0];
 	let insertAt: number;
 	let insert: string[];
 	if (same) {

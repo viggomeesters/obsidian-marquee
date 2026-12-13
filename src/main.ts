@@ -263,12 +263,19 @@ export default class Marquee extends Plugin {
 			const file = this.app.vault.getAbstractFileByPath(path);
 			if (!(file instanceof TFile))
 				throw new Error(`${path} no longer exists.`);
-			let logged: { event: ActivityEvent; date: string } | null = null;
+			let logged = null as { event: ActivityEvent; date: string } | null;
 			await this.app.fileManager.processFrontMatter(file, (fm: Frontmatter) => {
 				change(fm);
 				logged = activity ? activity(fm) : null;
 			});
-			if (logged) await this.addActivity(file, logged);
+			if (!logged) return;
+			try {
+				await this.addActivity(file, logged);
+			} catch (error) {
+				// The change itself is saved; only its bubble is missing.
+				console.error("Marquee: could not add a bubble", error);
+				new Notice("Marquee: saved, but could not add the activity bubble.");
+			}
 		});
 	}
 
@@ -276,11 +283,15 @@ export default class Marquee extends Plugin {
 	private async addActivity(
 		file: TFile,
 		{ event, date }: { event: ActivityEvent; date: string },
+		known: Category | null = null,
 	): Promise<void> {
 		const settings = this.settings.activity;
 		if (!settings.enabled) return;
-		const category = this.titleAt(file.path)?.category ?? folderCategory(file.path, this.settings);
-		const media = parseCategory(this.app.metadataCache.getFileCache(file)?.frontmatter?.media) ?? category;
+		const media =
+			known ??
+			parseCategory(this.app.metadataCache.getFileCache(file)?.frontmatter?.media) ??
+			this.titleAt(file.path)?.category ??
+			folderCategory(file.path, this.settings);
 		if (!media) return;
 		const now = new Date();
 		await this.app.vault.process(file, (text) =>
@@ -417,7 +428,7 @@ export default class Marquee extends Plugin {
 				throw error;
 			}
 			try {
-				await this.addActivity(file, { event: { kind: "added", status: add.status }, date: today });
+				await this.addActivity(file, { event: { kind: "added", status: add.status }, date: today }, add.category);
 			} catch (error) {
 				// The note is fine without its first bubble.
 				console.error("Marquee: could not add the first bubble", error);

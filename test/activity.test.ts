@@ -65,3 +65,22 @@ test("a review is kept as the note's own words", () => {
 	assert.equal(title?.verdict, "S-tier");
 	assert.equal(title?.added, "2026-11-01");
 });
+
+test("code fences: a # line or a sample Activity heading in code is left alone", () => {
+	const fenceInSection = "## Activity\n\n```bash\n# comment\necho\n```\n";
+	const out = addBubble(fenceInSection, bubble("2026-12-02", "New"), en);
+	assert.ok(out.startsWith("## Activity\n\n```bash\n# comment\necho\n```\n"));
+	assert.ok(out.indexOf("> New") > out.indexOf("echo\n```"));
+	const sample = "# Help\n\n```markdown\n## Activity\n```\n\nText.\n";
+	const out2 = addBubble(sample, bubble("2026-12-02", "New"), en);
+	assert.ok(out2.startsWith(sample.trimEnd()));
+	assert.equal((out2.match(/^## Activity$/gm) ?? []).length, 2);
+	assert.ok(out2.indexOf("> New") > out2.indexOf("Text."));
+});
+
+test("an empty note starts with the heading; an older day goes before the nearest later one", () => {
+	assert.ok(addBubble("", bubble("2026-12-02", "A"), en).startsWith("## Activity\n"));
+	let note = "## Activity\n\n> [!activity-day|2026-12-05] Saturday 5 December 2026\n\n> x\n\n> [!activity-day|2026-12-01] Tuesday 1 December 2026\n\n> y\n";
+	note = addBubble(note, bubble("2026-12-03", "Mid"), en);
+	assert.ok(note.indexOf("> Mid") < note.indexOf("2026-12-05]"));
+});
