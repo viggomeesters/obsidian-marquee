@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Activity bubbles: optionally a dated bubble in the note for adding, a status change, each episode and finishing, with stars and review, in Bubble Vault's format; English or Dutch (#9).
 - A review when you finish a title, kept in `review` (#9).
 - Changing a status asks for the reason, which goes into the activity bubble; Enter saves in this dialog and in Finish, Shift+Enter starts a new line (#11).
+- A status `waiting`: you want to go on, but the next season, book or update is not out yet; apart from `paused`, a break you take yourself (#15).
 
 ### Fixed
 

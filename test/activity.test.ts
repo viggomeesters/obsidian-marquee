@@ -95,3 +95,10 @@ test("an unclosed fence does not swallow the bubble or later headings", () => {
 	assert.ok(out.indexOf("> Same day") < out.indexOf("## Notes"));
 	assert.ok(out.endsWith("## Notes\n\nkeep\n"));
 });
+
+test("waiting: wants to go on, the next part is not out yet", () => {
+	assert.equal(activityText({ kind: "status", status: "waiting", reason: "" }, "series", "nl"), "Status: wacht op nieuwe afleveringen.");
+	assert.equal(activityText({ kind: "status", status: "waiting", reason: "" }, "book", "en"), "Status: waiting for the next book.");
+	assert.equal(toTitle("x.md", { media: "anime", status: "wacht op vervolg" })?.status, "waiting");
+	assert.equal(toTitle("x.md", { media: "series", status: "hiatus" })?.status, "waiting");
+});

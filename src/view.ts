@@ -36,6 +36,7 @@ export const COCKPIT_VIEW = "marquee-cockpit";
 const STATUS_ICON: Record<Status, string> = {
 	want: "bookmark",
 	active: "play",
+	waiting: "hourglass",
 	paused: "pause",
 	done: "check",
 	dropped: "x",

@@ -923,3 +923,11 @@
 	min-height: 5.5em;
 	resize: vertical;
 }
+
+.mq-status-badge.mq-status-waiting {
+	background: rgba(var(--color-purple-rgb), 0.92);
+}
+
+.mq-cockpit button.mq-status-chip.mq-status-waiting:not(.is-active) .mq-status-icon {
+	color: var(--color-purple);
+}
