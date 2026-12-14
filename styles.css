@@ -1,6 +1,21 @@
-/* Marquee. All classes start with mq-; colours come from the theme.
+/* Marquee. All classes start with mq-; colours come from the theme, except
+ * the few on cover artwork named below.
  * The timeline is the quiet centre: a thin rail, a date, a large cover with a
  * soft shadow, and a serif title with its maker underneath. */
+
+/* Colours that sit on cover artwork: the backdrop behind a video thumbnail,
+ * the scrim and text of badges and buttons over a cover, the shadow under a
+ * cover. They are fixed on purpose and named only here: on a picture, a light
+ * theme must not turn the text dark or the scrim light. */
+body {
+	--mq-art-backdrop: #111;
+	--mq-art-scrim: rgba(0, 0, 0, 0.62);
+	--mq-art-text: #fff;
+	--mq-art-text-soft: rgba(255, 255, 255, 0.92);
+	--mq-art-shadow-l: 0 14px 28px rgba(0, 0, 0, 0.32), 0 4px 8px rgba(0, 0, 0, 0.22);
+	--mq-art-shadow-m: 0 8px 18px rgba(0, 0, 0, 0.22);
+	--mq-art-shadow-s: 0 6px 14px rgba(0, 0, 0, 0.28);
+}
 
 .mq-cockpit,
 .mq-title-card-host {
@@ -163,7 +178,7 @@
 
 .mq-cover-video {
 	aspect-ratio: 16 / 9;
-	background: #111;
+	background: var(--mq-art-backdrop);
 }
 
 /* A video cover may be a 16:9 thumbnail or a square channel avatar: show it whole. */
@@ -173,9 +188,7 @@
 
 .mq-cover-large {
 	width: 128px;
-	box-shadow:
-		0 14px 28px rgba(0, 0, 0, 0.32),
-		0 4px 8px rgba(0, 0, 0, 0.22);
+	box-shadow: var(--mq-art-shadow-l);
 }
 
 .mq-cover-large.mq-cover-video {
@@ -184,7 +197,7 @@
 
 .mq-cover-medium {
 	width: 100%;
-	box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+	box-shadow: var(--mq-art-shadow-m);
 }
 
 .mq-cover-small {
@@ -206,7 +219,7 @@
 		hsl(var(--mq-hue, 220), 32%, 34%),
 		hsl(calc(var(--mq-hue, 220) + 40), 38%, 16%)
 	);
-	color: rgba(255, 255, 255, 0.92);
+	color: var(--mq-art-text-soft);
 }
 
 .mq-cover-initials {
@@ -639,8 +652,8 @@
 	max-width: calc(100% - 12px);
 	padding: 1px 7px 1px 5px;
 	border-radius: 999px;
-	background: rgba(0, 0, 0, 0.62);
-	color: #fff;
+	background: var(--mq-art-scrim);
+	color: var(--mq-art-text);
 	font-size: 10px;
 	font-weight: 600;
 	line-height: 16px;
@@ -782,9 +795,7 @@
 
 .mq-cover-card {
 	width: 160px;
-	box-shadow:
-		0 14px 28px rgba(0, 0, 0, 0.32),
-		0 4px 8px rgba(0, 0, 0, 0.22);
+	box-shadow: var(--mq-art-shadow-l);
 	cursor: default;
 }
 
@@ -950,13 +961,13 @@
 	overflow: hidden;
 	border-radius: var(--radius-s);
 	background: var(--background-secondary);
-	box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+	box-shadow: var(--mq-art-shadow-s);
 }
 
 .mq-sheet-cover.mq-cover-video {
 	width: 72px;
 	aspect-ratio: 16 / 9;
-	background: #111;
+	background: var(--mq-art-backdrop);
 }
 
 .mq-sheet-cover img {
@@ -975,7 +986,7 @@
 	align-items: center;
 	justify-content: center;
 	background: linear-gradient(160deg, hsl(var(--mq-hue, 220), 32%, 34%), hsl(calc(var(--mq-hue, 220) + 40), 38%, 16%));
-	color: rgba(255, 255, 255, 0.9);
+	color: var(--mq-art-text-soft);
 	font-size: var(--font-ui-smaller);
 }
 
@@ -1076,7 +1087,7 @@ textarea.mq-sheet-text.mq-invalid {
 
 .mq-status-badge.mq-status-want {
 	background: color-mix(in srgb, var(--color-cyan) 90%, black);
-	color: #fff;
+	color: var(--text-on-accent);
 }
 
 /* --- The actions button on every cover --- */
@@ -1092,8 +1103,8 @@ textarea.mq-sheet-text.mq-invalid {
 	height: 24px;
 	padding: 0;
 	border-radius: 999px;
-	background: rgba(0, 0, 0, 0.6);
-	color: #fff;
+	background: var(--mq-art-scrim);
+	color: var(--mq-art-text);
 	opacity: 0;
 	transition: opacity 120ms ease;
 }
@@ -1176,13 +1187,13 @@ textarea.mq-sheet-text.mq-invalid {
 .mq-sheet button.mq-sheet-status.is-active {
 	border-color: var(--mq-c);
 	background: var(--mq-c);
-	color: #fff;
+	color: var(--text-on-accent);
 	font-weight: 600;
 }
 
 .mq-sheet button.mq-sheet-status.is-active .mq-status-icon {
-	background: rgba(255, 255, 255, 0.22);
-	color: #fff;
+	background: color-mix(in srgb, var(--text-on-accent) 22%, transparent);
+	color: var(--text-on-accent);
 }
 
 .mq-sheet-cover {
