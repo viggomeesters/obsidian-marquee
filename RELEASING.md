@@ -47,4 +47,4 @@ When Actions works again, release with a tag as above. A tag pushed by `release-
 
 ## Community plugins
 
-The first release is submitted once at [community.obsidian.md](https://community.obsidian.md) by the maintainer, after `./scripts/check.sh --release` is green and the id `marquee` is still free.
+The plugin is listed in the community directory: [community.obsidian.md/plugins/marquee](https://community.obsidian.md/plugins/marquee). The directory reads new versions from the releases of this repository, so a release needs no new submission.

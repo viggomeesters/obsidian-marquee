@@ -4,12 +4,12 @@ An entertainment cockpit for Obsidian. Series, films, anime, videos, games and b
 
 ![The timeline in a dark theme: a thin rail with dates, large covers and serif titles with their author underneath](docs/images/timeline-dark.png)
 
-> Version 0.1.0, not released yet. Tested on desktop (macOS). Screenshots use made-up titles and generated covers.
+> Install it from Obsidian's community plugins: search for **Marquee**, or see its [page in the community directory](https://community.obsidian.md/plugins/marquee) ([Install](#install)). Tested on desktop (macOS). Screenshots use made-up titles and generated covers.
 
 ## What it does
 
 - **One cockpit, six categories.** Series, Films, Anime, Videos, Games and Books as buttons at the top, each with its count. Turn off what you do not use.
-- **Timeline.** Everything you finished, newest first, grouped by year: the date on a thin rail, a large cover with a soft shadow, the title in a bold serif and the maker underneath. A rewatch shows up twice.
+- **Timeline.** Everything you finished, newest first, grouped by year: the date on a thin rail, a large cover with a soft shadow, the title in a bold serif with the year and your stars underneath. A rewatch shows up twice.
 - **Shelf.** Covers grouped by status: up next, paused, done and dropped, with a filter on top. Every cover carries its status in the corner (a bookmark for *want*, a check for *watched*), and titles still on the list are dimmed, so what you finished stands out.
 - **Release year.** On every cover, in the timeline and in the table.
 - **Title card.** Put a `marquee` block with `show: title` in a title note and it shows its poster, year, status, rating, verdict and review, with the quick actions.
@@ -143,7 +143,12 @@ The picker shows the images from that service; the one you pick is downloaded in
 
 ## Install
 
-Not in the community plugins list yet. To try it, copy `main.js`, `manifest.json` and `styles.css` from a release (or a local build) into `<vault>/.obsidian/plugins/marquee/` and enable **Marquee** under *Settings → Community plugins*.
+1. In Obsidian, open *Settings → Community plugins* and choose **Browse**.
+2. Search for **Marquee**, choose **Install** and then **Enable**.
+
+The plugin has a [page in the community directory](https://community.obsidian.md/plugins/marquee) too.
+
+To install by hand instead: copy `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/viggomeesters/obsidian-marquee/releases/latest) (or a local build) into `<vault>/.obsidian/plugins/marquee/` and enable **Marquee** under *Settings → Community plugins*.
 
 ## Develop
 
