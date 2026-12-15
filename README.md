@@ -22,7 +22,7 @@ An entertainment cockpit for Obsidian. Series, films, anime, videos, games and b
 
 <table>
 <tr>
-<td><img src="docs/images/shelf-dark.png" alt="The shelf: covers grouped by watching, want to watch, paused and watched"></td>
+<td><img src="docs/images/shelf-dark.png" alt="The shelf: the series being watched on top, a status filter, and covers grouped by to watch, paused and completed, each with its status in the corner"></td>
 <td><img src="docs/images/timeline-light.png" alt="The anime timeline in a light theme, with the title being watched on top"></td>
 </tr>
 </table>
@@ -157,7 +157,7 @@ npm ci
 ./scripts/check.sh   # manifest, versions, build, tests and the official Obsidian lint
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [RELEASING.md](RELEASING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [RELEASING.md](RELEASING.md). The screenshots are retaken with a script: [docs/screenshots.md](docs/screenshots.md).
 
 ## License
 
