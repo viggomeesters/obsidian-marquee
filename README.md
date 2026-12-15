@@ -10,7 +10,7 @@ An entertainment cockpit for Obsidian. Series, films, anime, videos, games and b
 
 - **One cockpit, six categories.** Series, Films, Anime, Videos, Games and Books as buttons at the top, each with its count. Turn off what you do not use.
 - **Timeline.** Everything you finished, newest first, grouped by year: the date on a thin rail, a large cover with a soft shadow, the title in a bold serif with the year and your stars underneath. A rewatch shows up twice.
-- **Shelf.** Covers grouped by status, with a filter on top: Backlog, To watch (To read for books, To play for games), Waiting, Paused, Completed and Dropped. Every cover carries its status in the corner (a bookmark for *To watch*, a check for *Completed*), and titles still on the list are dimmed, so what you finished stands out.
+- **Shelf.** Covers grouped by status, with a filter on top: Backlog, To watch, Watching, Waiting, Paused, Completed and Dropped (*To read* and *Reading* for books, *To play* and *Playing* for games). What you are watching now sits in a strip on top instead of in a group of its own. Every cover carries its status in the corner (a bookmark for *To watch*, a check for *Completed*), and titles still on the list are dimmed, so what you finished stands out.
 - **Release year.** On every cover, in the timeline and in the table.
 - **Title card.** Put a `marquee` block with `show: title` in a title note and it shows its poster, year, status, rating, verdict and review, with the quick actions.
 - **Activity.** Optionally Marquee adds a dated bubble to the note for everything you do: added to the list, started, each episode, watched with stars and review. Bubble Vault's format, readable without it.
