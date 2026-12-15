@@ -1,7 +1,8 @@
 /* Marquee. All classes start with mq-; colours come from the theme, except
  * the few on cover artwork named below.
  * The timeline is the quiet centre: a thin rail, a date, a large cover with a
- * soft shadow, and a serif title with its maker underneath. */
+ * soft shadow, and a serif title with its release year and star rating
+ * underneath. */
 
 /* Colours that sit on cover artwork: the backdrop behind a video thumbnail,
  * the scrim and text of badges and buttons over a cover, the shadow under a
