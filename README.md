@@ -10,7 +10,7 @@ An entertainment cockpit for Obsidian. Series, films, anime, videos, games and b
 
 - **One cockpit, six categories.** Series, Films, Anime, Videos, Games and Books as buttons at the top, each with its count. Turn off what you do not use.
 - **Timeline.** Everything you finished, newest first, grouped by year: the date on a thin rail, a large cover with a soft shadow, the title in a bold serif with the year and your stars underneath. A rewatch shows up twice.
-- **Shelf.** Covers grouped by status: up next, paused, done and dropped, with a filter on top. Every cover carries its status in the corner (a bookmark for *want*, a check for *watched*), and titles still on the list are dimmed, so what you finished stands out.
+- **Shelf.** Covers grouped by status, with a filter on top: Backlog, To watch (To read for books, To play for games), Waiting, Paused, Completed and Dropped. Every cover carries its status in the corner (a bookmark for *To watch*, a check for *Completed*), and titles still on the list are dimmed, so what you finished stands out.
 - **Release year.** On every cover, in the timeline and in the table.
 - **Title card.** Put a `marquee` block with `show: title` in a title note and it shows its poster, year, status, rating, verdict and review, with the quick actions.
 - **Activity.** Optionally Marquee adds a dated bubble to the note for everything you do: added to the list, started, each episode, watched with stars and review. Bubble Vault's format, readable without it.
@@ -54,7 +54,7 @@ cover: "[[moss-and-iron-cover.png]]"
 | Property | Meaning |
 | --- | --- |
 | `media` | `series`, `film`, `anime`, `video`, `game` or `book`. A note with this property is a title, wherever it lives. |
-| `status` | `backlog` (a tip, not chosen yet; where new titles start), `want` (picked to watch; shown as *Up next*), `active`, `waiting` (for new episodes, the next book or an update), `paused` (a break of your own), `done` or `dropped`. Words like `watching`, `to-read`, `read`, `on-hold` and `completed` are understood too. |
+| `status` | `backlog` (a tip, not chosen yet; where new titles start), `want` (picked to watch; shown as *To watch*, *To read* or *To play*, and under *Up next* while nothing is in progress), `active`, `waiting` (for new episodes, the next book or an update), `paused` (a break of your own), `done` or `dropped`. Words like `watching`, `to-read`, `read`, `on-hold` and `completed` are understood too. |
 | `started`, `finished` | Dates as `YYYY-MM-DD`. A finished date without a status counts as done. |
 | `finished_log` | Every finish when you watched or read it more than once; Marquee keeps it for you. |
 | `rating` | 1 to 5; halves are allowed. |

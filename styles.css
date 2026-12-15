@@ -249,6 +249,37 @@ body {
 	-webkit-box-orient: vertical;
 }
 
+/* A placeholder that carries a status badge (every size but the small one and
+   the title card): the initials start below the badge, which is 18px high at
+   6px from the top, so the two never share the corner. */
+.mq-cover-large.is-placeholder,
+.mq-cover-medium.is-placeholder {
+	padding-top: 30px;
+}
+
+/* A video cover is too low for large initials under the badge: smaller ones,
+   set at the bottom together with the name. */
+.mq-cover-large.mq-cover-video.is-placeholder,
+.mq-cover-medium.mq-cover-video.is-placeholder {
+	justify-content: flex-end;
+	gap: 2px;
+	padding-top: 26px;
+	padding-bottom: 6%;
+}
+
+.mq-cover-large.mq-cover-video .mq-cover-initials,
+.mq-cover-medium.mq-cover-video .mq-cover-initials {
+	font-size: 1.3em;
+}
+
+.mq-cover-large.mq-cover-video .mq-cover-name {
+	-webkit-line-clamp: 2;
+}
+
+.mq-cover-medium.mq-cover-video .mq-cover-name {
+	-webkit-line-clamp: 1;
+}
+
 /* --- Now --- */
 
 .mq-now {

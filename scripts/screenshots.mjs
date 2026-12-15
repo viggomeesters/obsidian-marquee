@@ -148,7 +148,8 @@ const TALL = 4000;
 
 async function shoot(port) {
 	const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-	const page = targets.find((t) => t.type === "page");
+	// Obsidian may keep a second, blank page (its settings window): take the app itself.
+	const page = targets.find((t) => t.type === "page" && t.url.startsWith("app://"));
 	if (!page) throw new Error("no Obsidian window on that port");
 	const ws = new WebSocket(page.webSocketDebuggerUrl);
 	let id = 0;
