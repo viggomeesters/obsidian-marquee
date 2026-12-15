@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- The *Backlog* status grey now comes from the theme (`--color-base-50`) instead of a fixed colour, so it follows light, dark and custom themes (#53).
+- The *Backlog* status grey now comes from the theme (`--color-base-50`, one step darker in light themes) instead of a fixed colour, so it follows light, dark and custom themes (#53).
 
 ## [0.2.3] - 2026-12-15
 
