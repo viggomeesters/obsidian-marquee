@@ -21,7 +21,7 @@ Open that folder as a vault in an Obsidian started with a debugging port:
 obsidian --remote-debugging-port=9223
 ```
 
-Obsidian opens the vault it had open last. To open the demo vault without clicking, add it to `obsidian.json` in Obsidian's configuration folder (`~/.config/obsidian/` on Linux) with `"open": true`, after making a copy of that file; put the copy back when you are done.
+Obsidian opens the vault it had open last. To open the demo vault without clicking, add it to `obsidian.json` in Obsidian's configuration folder (`~/.config/obsidian/` on Linux) as an entry with an id of 16 hex characters, its `path` and `"open": true`, after making a copy of that file; put the copy back when you are done.
 
 Then, with the vault open:
 
@@ -38,4 +38,4 @@ It answers the trust question for the demo vault, opens the cockpit, sizes the w
 | `timeline-light.png` | Anime, timeline, light | 900 × 972 |
 | `table-dark.png` | Films, table, dark | 900 × 630 |
 
-The script refuses to run against a vault that does not hold exactly the demo titles. Look at every picture before committing it, and check that the alt texts in `README.md` still describe what they show. Fonts differ a little between operating systems; the current pictures were taken on Linux.
+Both commands only touch a vault with the marker file `.marquee-demo-vault`, which `vault` writes: `vault` refuses a folder that is not empty and lacks it, and `shoot` stops before changing anything when Obsidian has another vault open. Look at every picture before committing it, and check that the alt texts in `README.md` still describe what they show. Fonts differ a little between operating systems; the current pictures were taken on Linux.

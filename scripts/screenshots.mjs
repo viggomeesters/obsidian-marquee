@@ -6,7 +6,7 @@
 //                                              has that vault open with --remote-debugging-port
 //
 // Needs Node 22 or newer (built-in fetch and WebSocket) and a built main.js.
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -63,6 +63,8 @@ const DATA = {
 		["An Atlas of Quiet Rooms", "Lior Mace", 2026, "want", "", null],
 	],
 };
+// Written into the demo vault; both commands only touch a vault that has it.
+const MARKER = ".marquee-demo-vault";
 const FOLDER = { series: "Series", film: "Films", anime: "Anime", video: "Videos", game: "Games", book: "Books" };
 
 const slug = (s) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -95,6 +97,11 @@ function coverSvg(title, creator, n) {
 
 function writeVault(dir) {
 	const vault = resolve(dir);
+	// Marquee/ is where real titles live by default: never write into somebody's own vault.
+	if (existsSync(vault) && readdirSync(vault).length && !existsSync(join(vault, MARKER)))
+		throw new Error(`${vault} is not empty and not a demo vault made by this script`);
+	mkdirSync(vault, { recursive: true });
+	writeFileSync(join(vault, MARKER), "Made by scripts/screenshots.mjs of obsidian-marquee; safe to delete.\n");
 	rmSync(join(vault, "Marquee"), { recursive: true, force: true });
 	let n = 0;
 	for (const [media, rows] of Object.entries(DATA)) {
@@ -148,7 +155,9 @@ async function shoot(port) {
 	const pending = new Map();
 	ws.onmessage = (m) => {
 		const d = JSON.parse(m.data);
-		if (d.id) pending.get(d.id)?.(d);
+		if (!d.id) return;
+		pending.get(d.id)?.(d);
+		pending.delete(d.id);
 	};
 	await new Promise((ok, fail) => ((ws.onopen = ok), (ws.onerror = fail)));
 	const send = (method, params = {}) =>
@@ -167,6 +176,10 @@ async function shoot(port) {
 	};
 	const metrics = (width, height) =>
 		send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+
+	if (!(await run((marker) => app.vault.adapter.exists(marker), MARKER)))
+		throw new Error("this Obsidian has another vault open than the demo vault; nothing was changed");
+	const theme = await run(() => (document.body.classList.contains("theme-light") ? "moonstone" : "obsidian"));
 
 	try {
 		const seen = await run(async () => {
@@ -188,7 +201,7 @@ async function shoot(port) {
 		console.log(`Marquee ${seen.version}, ${seen.titles} titles in vault "${seen.vault}"`);
 		const expected = Object.values(DATA).reduce((sum, rows) => sum + rows.length, 0);
 		if (seen.titles !== expected)
-			throw new Error(`expected the demo vault with ${expected} titles; refusing to photograph another vault`);
+			throw new Error(`expected ${expected} titles; write the demo vault again`);
 
 		// Size the window so the cockpit itself is exactly WIDTH wide.
 		await metrics(WIDTH + 200, TALL);
@@ -232,7 +245,7 @@ async function shoot(port) {
 			console.log(`wrote ${out}`);
 		}
 	} finally {
-		await run(() => app.changeTheme("obsidian")).catch(() => {});
+		await run((theme) => app.changeTheme(theme), theme).catch(() => {});
 		await send("Emulation.clearDeviceMetricsOverride").catch(() => {});
 		ws.close();
 	}
