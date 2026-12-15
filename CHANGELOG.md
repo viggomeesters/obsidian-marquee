@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The *Backlog* status grey now comes from the theme (`--color-base-50`) instead of a fixed colour, so it follows light, dark and custom themes (#53).
+
 ## [0.2.3] - 2026-12-15
 
 ### Fixed
