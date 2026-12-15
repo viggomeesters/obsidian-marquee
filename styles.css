@@ -356,7 +356,7 @@ body {
 	display: grid;
 	grid-template-columns: 70px 24px auto 1fr;
 	align-items: center;
-	column-gap: var(--size-4-4);
+	gap: 0 var(--size-4-4);
 	padding: var(--size-4-5) 0;
 }
 
@@ -616,7 +616,7 @@ body {
 
 	.mq-entry {
 		grid-template-columns: 52px 18px auto 1fr;
-		column-gap: var(--size-4-2);
+		gap: 0 var(--size-4-2);
 	}
 
 	.mq-rail::before {

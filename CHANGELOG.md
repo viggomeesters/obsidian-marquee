@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-15
+
 ### Added
 
 - Comments: a bubble on the day you choose, typed in the Edit dialog (#23).
@@ -16,6 +18,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Every cover has the ⋯ actions button (shelf, timeline, strips, table, title card); the menu holds Open note, Edit…, Next episode and Find cover, since statuses are set in Edit (#27).
 - The edit dialog is wider and shows the statuses as one flow in process order, each in its own colour; badges use the same colours (#27).
 - Calmer covers: the shelf, the timeline and the strips show only the year and your rating as five stars, empty ones dimmed; the maker, free-text progress and dates stay on the title page. Titles in Backlog or To watch have no stars, also not in Edit (#29).
+
+### Fixed
+
+- The space between the columns of a timeline entry is set with `gap`, which the community review's CSS lint accepts; it looks the same (#41).
 
 ## [0.2.0] - 2026-12-13
 
@@ -49,6 +55,7 @@ First release.
 - Optional online cover lookup (iTunes Search API, TVmaze, AniList, Steam, Wikipedia, YouTube thumbnails), off by default and only on click; exact title matches first (#5).
 - Video covers show whole, so a square channel avatar fits the 16:9 frame (#5).
 
-[Unreleased]: https://github.com/viggomeesters/obsidian-marquee/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/viggomeesters/obsidian-marquee/compare/0.2.1...HEAD
+[0.2.1]: https://github.com/viggomeesters/obsidian-marquee/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/viggomeesters/obsidian-marquee/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/viggomeesters/obsidian-marquee/releases/tag/0.1.0
