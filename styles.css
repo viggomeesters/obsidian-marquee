@@ -1108,7 +1108,10 @@ textarea.mq-sheet-text.mq-invalid {
 
 /* --- One colour per status, used by badges, chips and the edit dialog --- */
 
-.mq-status-backlog { --mq-c: #7c7c84; }
+/* Backlog is a neutral grey: one step darker in the light theme, so it holds
+ * contrast both as an icon colour and as a fill under white text. */
+.mq-status-backlog { --mq-c: var(--color-base-50); }
+.theme-light .mq-status-backlog { --mq-c: var(--color-base-60); }
 .mq-status-want { --mq-c: var(--color-cyan); }
 .mq-status-active { --mq-c: var(--color-blue); }
 .mq-status-waiting { --mq-c: var(--color-purple); }
