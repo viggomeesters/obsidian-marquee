@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-15
+
+### Changed
+
+- The underline under a timeline title on hover has the default thickness instead of 1px, so the community review's CSS lint has no warnings left (#43).
+
 ## [0.2.1] - 2026-12-15
 
 ### Added
@@ -55,7 +61,8 @@ First release.
 - Optional online cover lookup (iTunes Search API, TVmaze, AniList, Steam, Wikipedia, YouTube thumbnails), off by default and only on click; exact title matches first (#5).
 - Video covers show whole, so a square channel avatar fits the 16:9 frame (#5).
 
-[Unreleased]: https://github.com/viggomeesters/obsidian-marquee/compare/0.2.1...HEAD
+[Unreleased]: https://github.com/viggomeesters/obsidian-marquee/compare/0.2.2...HEAD
+[0.2.2]: https://github.com/viggomeesters/obsidian-marquee/compare/0.2.1...0.2.2
 [0.2.1]: https://github.com/viggomeesters/obsidian-marquee/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/viggomeesters/obsidian-marquee/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/viggomeesters/obsidian-marquee/releases/tag/0.1.0
