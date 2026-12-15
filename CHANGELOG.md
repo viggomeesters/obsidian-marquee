@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Already in 0.2.1, noted here afterwards: text on a status colour (the *To watch*, *To read* or *To play* badge and the chosen status in Edit) uses the theme's `--text-on-accent` instead of fixed white. The default theme looks the same; a theme that sets it dark gets dark text there (#38).
+
 ## [0.2.2] - 2026-12-15
 
 ### Changed

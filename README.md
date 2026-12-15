@@ -2,7 +2,7 @@
 
 An entertainment cockpit for Obsidian. Series, films, anime, videos, games and books in one place, each with a calm timeline of what you finished, a shelf of covers and a sortable table. Every title is a plain Markdown note you own.
 
-![The timeline in a dark theme: a thin rail with dates, large covers and serif titles with their author underneath](docs/images/timeline-dark.png)
+![The timeline in a dark theme: a thin rail with dates, large covers and serif titles with the release year and the rating as stars underneath](docs/images/timeline-dark.png)
 
 > Install it from Obsidian's community plugins: search for **Marquee**, or see its [page in the community directory](https://community.obsidian.md/plugins/marquee) ([Install](#install)). Tested on desktop (macOS). Screenshots use made-up titles and generated covers.
 
