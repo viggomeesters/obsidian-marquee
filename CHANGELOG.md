@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- A title without a cover image: the status badge no longer sits on top of the initials on the shelf and in the timeline. The initials start below the badge; on the lower video covers they are smaller and sit at the bottom with the title (#49).
+
 ### Changed
 
 - Already in 0.2.1, noted here afterwards: text on a status colour (the *To watch*, *To read* or *To play* badge and the chosen status in Edit) uses the theme's `--text-on-accent` instead of fixed white. The default theme looks the same; a theme that sets it dark gets dark text there (#38).
