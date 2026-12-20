@@ -377,6 +377,78 @@ function nameAsTitle(path: string): string {
 		.replace(/-/g, " ");
 }
 
+// --- Bubble Vault records ---
+
+/** A title is a Bubble Vault event whose `category` is `title-<media>`: title-film, title-series, … */
+export const RECORD_CATEGORY_PREFIX = "title-";
+
+/** The event `category` of a title of this kind. */
+export function recordCategory(category: Category): string {
+	return `${RECORD_CATEGORY_PREFIX}${category}`;
+}
+
+/** The kind named by an event `category` (`title-film` → film), or null for any other value. */
+export function categoryOfRecord(value: unknown): Category | null {
+	const word = text(value).toLowerCase();
+	if (!word.startsWith(RECORD_CATEGORY_PREFIX)) return null;
+	return CATEGORIES.find((c) => c === word.slice(RECORD_CATEGORY_PREFIX.length)) ?? null;
+}
+
+/**
+ * The kind of a note: its event `category` first, else the `media` property
+ * of notes made before Marquee wrote a category; null for other notes.
+ */
+export function noteCategory(fm: Frontmatter): Category | null {
+	return categoryOfRecord(fm.category) ?? parseCategory(fm.media);
+}
+
+export const EVENT_CSSCLASSES = [
+	"vault-navigation",
+	"vault-dashboard",
+	"vault-event",
+	"vault-event-v1-1",
+	"vault-event-compact",
+];
+
+/** The event properties a new title starts with, in order; the template may add to or change all but `type` and `category`. */
+export function eventProperties(
+	category: Category,
+	today: string,
+	source: string,
+): Record<string, unknown> {
+	return {
+		type: "event",
+		category: recordCategory(category),
+		created: today,
+		event_date: today,
+		source,
+		activity_contract: "provenance-v1",
+		cssclasses: [...EVENT_CSSCLASSES],
+	};
+}
+
+/**
+ * The body of a new title: `# title` first, then the template's text, or
+ * without a template the navigation and owner blocks Bubble Vault asks of an
+ * event. `finder` is the folder as a file:// URL, "" where there is none (mobile).
+ */
+export function titleBody(
+	title: string,
+	template: string,
+	parent: string,
+	finder: string,
+): string {
+	const heading = `# ${title.trim()}`;
+	const given = template.replace(/^\s+/, "");
+	if (/^# \S/.test(given)) return template;
+	if (given.trim()) return `${heading}\n\n${given}`;
+	const owner = parent.split("/").pop() ?? parent;
+	const lines = [heading, "", "> [!navigation|shortcuts]", `> - [[${parent}/${owner}|Back]]`];
+	if (finder) lines.push(`> - [Finder](${finder})`);
+	lines.push("", "> [!event-owner]", `> **[[${owner}]]**`, ">", "> ![[vault-event-status.base#Wiki status]]", "");
+	return lines.join("\n");
+}
+
 /**
  * A title from a note's properties; `fallback` is the category when the note
  * has no `media` property but lives in a folder set for a category.
@@ -386,7 +458,7 @@ export function toTitle(
 	fm: Frontmatter,
 	fallback: Category | null = null,
 ): Title | null {
-	const category = parseCategory(fm.media) ?? fallback;
+	const category = noteCategory(fm) ?? fallback;
 	if (!category) return null;
 	const finished = toDateKey(first(fm, "finished"));
 	const log = Array.isArray(fm.finished_log)

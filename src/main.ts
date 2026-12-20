@@ -24,7 +24,10 @@ import {
 	fieldKey,
 	newTitlePath,
 	parseEmbed,
-	parseCategory,
+	noteCategory,
+	recordCategory,
+	eventProperties,
+	titleBody,
 	parseUri,
 	toTitle,
 	type Category,
@@ -288,7 +291,7 @@ export default class Marquee extends Plugin {
 		if (!settings.enabled) return;
 		const media =
 			known ??
-			parseCategory(this.app.metadataCache.getFileCache(file)?.frontmatter?.media) ??
+			noteCategory(this.app.metadataCache.getFileCache(file)?.frontmatter ?? {}) ??
 			this.titleAt(file.path)?.category ??
 			folderCategory(file.path, this.settings);
 		if (!media) return;
@@ -397,12 +400,20 @@ export default class Marquee extends Plugin {
 							parent,
 							parentName: parent.split("/").pop() ?? "",
 						});
+			const properties = {
+				...eventProperties(add.category, today, folderOfNote),
+				...filled.properties,
+			};
+			const body = titleBody(add.title, filled.body, parent, this.folderUrl(folderOfNote));
 			await this.ensureFolder(folderOfNote);
-			const file = await this.app.vault.create(path, filled.body);
+			const file = await this.app.vault.create(path, body);
 			try {
 				await this.app.fileManager.processFrontMatter(file, (fm: Frontmatter) => {
-					for (const [key, value] of Object.entries(filled.properties)) fm[key] = value;
+					for (const [key, value] of Object.entries(properties)) fm[key] = value;
 					for (const [key, value] of Object.entries(this.settings.extraProperties)) if (!(key in fm)) fm[key] = value;
+					// A title is an event of its own category; the template cannot change that.
+					fm.type = "event";
+					fm.category = recordCategory(add.category);
 					fm.media = add.category;
 					fm.title = add.title;
 					if (add.creator) fm.creator = add.creator;

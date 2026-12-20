@@ -37,6 +37,8 @@ A title note looks like this:
 
 ```yaml
 ---
+type: event
+category: title-anime
 media: anime
 title: Moss & Iron
 creator: Studio Hane
@@ -53,7 +55,8 @@ cover: "[[moss-and-iron-cover.png]]"
 
 | Property | Meaning |
 | --- | --- |
-| `media` | `series`, `film`, `anime`, `video`, `game` or `book`. A note with this property is a title, wherever it lives. |
+| `category` | `title-series`, `title-film`, `title-anime`, `title-video`, `title-game` or `title-book`. A note with one of these is a title, wherever it lives. New titles are Bubble Vault events (`type: event`) with this category. |
+| `media` | `series`, `film`, `anime`, `video`, `game` or `book`. Marquee writes it too, and a note with only this property is still a title (older notes). When both are there, `category` wins. |
 | `status` | `backlog` (a tip, not chosen yet; where new titles start), `want` (picked to watch; shown as *To watch*, *To read* or *To play*, and under *Up next* while nothing is in progress), `active`, `waiting` (for new episodes, the next book or an update), `paused` (a break of your own), `done` or `dropped`. Words like `watching`, `to-read`, `read`, `on-hold` and `completed` are understood too. |
 | `started`, `finished` | Dates as `YYYY-MM-DD`. A finished date without a status counts as done. |
 | `finished_log` | Every finish when you watched or read it more than once; Marquee keeps it for you. |
@@ -117,10 +120,10 @@ For phone shortcuts and launchers:
 ## Settings
 
 - **Categories**: per category, the folder where new titles go, and whether it shows.
-- **Existing notes**: folders whose notes count as a category even without `media`, such as an existing book collection.
+- **Existing notes**: folders whose notes count as a category even without `category` or `media`, such as an existing book collection.
 - **Note layout**: *Flat* (`Films/dune.md`) or *Package* (`Films/20261212-dune/20261212-dune.md`, a folder per title).
-- **Properties for new notes**: extra `key: value` lines for your vault's own rules, such as `type: note`.
-- **Template for new notes**: a note whose properties and text are copied into every new title before Marquee adds its own properties. Placeholders: `{{date}}`, `{{time}}`, `{{title}}`, `{{media}}`, `{{category}}`, `{{creator}}`, `{{folder}}` (the note's folder), `{{folderUrl}}` (a `file://` link to it on desktop), `{{parent}}` and `{{parentName}}` (the category folder, one level up in the package layout). In the properties a value stays valid YAML. A missing template gives a plain note and a notice.
+- **Properties for new notes**: extra `key: value` lines for your vault's own rules, for example `owner: me`. Marquee itself writes `type: event` and the `category` of the title.
+- **Template for new notes**: a note whose properties and text are copied into every new title before Marquee adds its own properties. Placeholders: `{{date}}`, `{{time}}`, `{{title}}`, `{{media}}`, `{{category}}`, `{{creator}}`, `{{folder}}` (the note's folder), `{{folderUrl}}` (a `file://` link to it on desktop), `{{parent}}` and `{{parentName}}` (the category folder, one level up in the package layout). In the properties a value stays valid YAML. A missing template gives a plain note and a notice. Marquee always puts `# <title>` first in the note and fills in the event properties (`created`, `event_date`, `source`, `activity_contract`, `cssclasses`) the template does not set; an example template for a Bubble Vault is in [docs/title-template.md](docs/title-template.md).
 - **Default view** and **Online cover lookup**.
 - **Activity**: write bubbles (off by default), the author name on them, English or Dutch text, and the callout names for a day and a bubble.
 
