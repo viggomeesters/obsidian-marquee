@@ -858,7 +858,7 @@ export class TitleCardBlock extends MarkdownRenderChild {
 		if (!title) {
 			root.createDiv({
 				cls: "mq-empty",
-				text: "This note is not a Marquee title yet: give it a media property, such as media: film.",
+				text: "This note is not a Marquee title yet: give it a category such as title-film, or a media property such as media: film.",
 			});
 			return;
 		}

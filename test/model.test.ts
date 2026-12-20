@@ -7,6 +7,12 @@ import {
 } from "../src/config.ts";
 import {
 	applyEdit,
+	categoryOfRecord,
+	eventProperties,
+	noteCategory,
+	recordCategory,
+	titleBody,
+	CATEGORIES,
 	correctFinish,
 	STATUSES,
 	statusHint,
@@ -367,4 +373,88 @@ test("edit: watched again is a rewatch, and finished stays the latest date", () 
 	correctFinish(fm, "2026-11-20", "2026-11-22");
 	assert.equal(fm.finished, "2026-12-01");
 	assert.deepEqual(fm.finished_log, ["2026-11-22", "2026-12-01"]);
+});
+
+// --- Bubble Vault records ---
+
+test("a title is recognized by its event category, wherever it lives", () => {
+	for (const c of CATEGORIES) assert.equal(categoryOfRecord(recordCategory(c)), c);
+	const t = toTitle("anywhere/x.md", { type: "event", category: "title-film", title: "Heat" });
+	assert.equal(t?.category, "film");
+	// Other events in the same dossier are not titles.
+	assert.equal(toTitle("dossiers/films/y.md", { type: "event", category: "source" }), null);
+	assert.equal(categoryOfRecord("title-podcast"), null);
+	assert.equal(categoryOfRecord("film"), null);
+});
+
+test("a note from before the category still counts, by media or by folder", () => {
+	assert.equal(toTitle("a.md", { type: "note", category: "source", media: "film" })?.category, "film");
+	assert.equal(toTitle("a.md", { category: "source" }, "book")?.category, "book");
+	assert.equal(toTitle("a.md", { category: "source" }), null);
+});
+
+test("the category wins over media when they disagree", () => {
+	assert.equal(noteCategory({ category: "title-anime", media: "series" }), "anime");
+	assert.equal(noteCategory({ category: "source", media: "series" }), "series");
+});
+
+test("new titles start as an event with the fields Bubble Vault asks for", () => {
+	const props = eventProperties("game", "2026-12-20", "dossiers/games/20261220-hades");
+	assert.deepEqual(Object.keys(props), [
+		"type",
+		"category",
+		"created",
+		"event_date",
+		"source",
+		"activity_contract",
+		"cssclasses",
+	]);
+	assert.equal(props.type, "event");
+	assert.equal(props.category, "title-game");
+	assert.equal(props.activity_contract, "provenance-v1");
+	assert.ok((props.cssclasses as string[]).includes("vault-event"));
+});
+
+test("the body starts with the title, never with loose text", () => {
+	const plain = titleBody(" Hades ", "", "dossiers/games", "file:///v/dossiers/games/x");
+	assert.ok(plain.startsWith("# Hades\n\n> [!navigation|shortcuts]\n> - [[dossiers/games/games|Back]]\n> - [Finder](file:///v/dossiers/games/x)"));
+	assert.ok(plain.includes("> [!event-owner]\n> **[[games]]**"));
+	// No Finder link where there is no file system (mobile).
+	assert.ok(!titleBody("Hades", "", "dossiers/games", "").includes("Finder"));
+	// A template without a heading gets one in front of its blocks.
+	assert.equal(titleBody("Hades", "\n> [!event-owner]\n", "p", ""), "# Hades\n\n> [!event-owner]\n");
+	// Another heading is not the title: the title still comes first.
+	assert.equal(titleBody("Hades", "# Notes\n", "p", ""), "# Hades\n\n# Notes\n");
+	// A category folder at the vault root has no dossier note to link to.
+	assert.equal(titleBody("Hades", "", "", ""), "# Hades\n");
+	// A template that has the heading is left alone.
+	assert.equal(titleBody("Hades", "# Hades\n\ntext\n", "p", ""), "# Hades\n\ntext\n");
+});
+
+test("the example template fills into a valid event note", async () => {
+	const { fillTemplate } = await import("../src/template.ts");
+	const { parse } = await import("yaml");
+	const { readFile } = await import("node:fs/promises");
+	const template = await readFile(new URL("../docs/title-template.md", import.meta.url), "utf8");
+	const filled = fillTemplate(
+		template,
+		{
+			date: "2026-12-20",
+			time: "10:00",
+			title: "Hades: II",
+			media: "game",
+			category: "Games",
+			creator: "",
+			folder: "dossiers/games/20261220-hades-ii",
+			folderUrl: "file:///v/x",
+			parent: "dossiers/games",
+			parentName: "games",
+		},
+		parse,
+	);
+	assert.equal(filled.properties.type, "event");
+	assert.equal(filled.properties.category, "title-game");
+	assert.equal(toTitle("x.md", filled.properties as Frontmatter)?.category, "game");
+	assert.ok(filled.body.trimStart().startsWith("# Hades: II"));
+	assert.equal(titleBody("Hades: II", filled.body, "dossiers/games", "x"), filled.body);
 });

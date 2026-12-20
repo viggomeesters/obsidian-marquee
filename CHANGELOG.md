@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- New titles are Bubble Vault events: `type: event` and `category: title-<kind>` (`title-film`, `title-series`, …), the event properties, and a note that starts with `# <title>`. Marquee recognizes a title by its `category`; notes with only `media`, or in an extra folder, still count (#60).
+
 ## [0.2.4] - 2026-12-15
 
 ### Changed

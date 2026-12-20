@@ -9,9 +9,9 @@ import { CATEGORIES, CATEGORY_INFO, VIEWS, type Category } from "./model.ts";
 import type Marquee from "./main.ts";
 
 const FOLDER_DESC =
-	"New titles go here. Marquee shows every note with a media property, wherever it is.";
+	"New titles go here. Marquee shows every note with a title category (or a media property), wherever it is.";
 const EXTRA_DESC =
-	"Notes in these folders count as this category even without a media property, for example an existing book collection. One folder per line.";
+	"Notes in these folders count as this category even without a category or media property, for example an existing book collection. One folder per line.";
 const LAYOUT_DESC =
 	"Flat: Films/dune.md. Package: Films/20261212-dune/20261212-dune.md, a folder per title for its cover and notes.";
 const PROPS_DESC =
