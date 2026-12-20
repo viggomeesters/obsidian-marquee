@@ -440,12 +440,15 @@ export function titleBody(
 ): string {
 	const heading = `# ${title.trim()}`;
 	const given = template.replace(/^\s+/, "");
-	if (/^# \S/.test(given)) return template;
+	if (given.split(/\r?\n/, 1)[0].trim() === heading) return template;
 	if (given.trim()) return `${heading}\n\n${given}`;
-	const owner = parent.split("/").pop() ?? parent;
-	const lines = [heading, "", "> [!navigation|shortcuts]", `> - [[${parent}/${owner}|Back]]`];
-	if (finder) lines.push(`> - [Finder](${finder})`);
-	lines.push("", "> [!event-owner]", `> **[[${owner}]]**`, ">", "> ![[vault-event-status.base#Wiki status]]", "");
+	const lines = [heading, ""];
+	if (parent) {
+		const owner = parent.split("/").pop() ?? parent;
+		lines.push("> [!navigation|shortcuts]", `> - [[${parent}/${owner}|Back]]`);
+		if (finder) lines.push(`> - [Finder](${finder})`);
+		lines.push("", "> [!event-owner]", `> **[[${owner}]]**`, ">", "> ![[vault-event-status.base#Wiki status]]", "");
+	}
 	return lines.join("\n");
 }
 

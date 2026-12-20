@@ -423,6 +423,10 @@ test("the body starts with the title, never with loose text", () => {
 	assert.ok(!titleBody("Hades", "", "dossiers/games", "").includes("Finder"));
 	// A template without a heading gets one in front of its blocks.
 	assert.equal(titleBody("Hades", "\n> [!event-owner]\n", "p", ""), "# Hades\n\n> [!event-owner]\n");
+	// Another heading is not the title: the title still comes first.
+	assert.equal(titleBody("Hades", "# Notes\n", "p", ""), "# Hades\n\n# Notes\n");
+	// A category folder at the vault root has no dossier note to link to.
+	assert.equal(titleBody("Hades", "", "", ""), "# Hades\n");
 	// A template that has the heading is left alone.
 	assert.equal(titleBody("Hades", "# Hades\n\ntext\n", "p", ""), "# Hades\n\ntext\n");
 });
