@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-20
+
 ### Changed
 
 - New titles are Bubble Vault events: `type: event` and `category: title-<kind>` (`title-film`, `title-series`, …), the event properties, and a note that starts with `# <title>`. Marquee recognizes a title by its `category`; notes with only `media`, or in an extra folder, still count (#60).
